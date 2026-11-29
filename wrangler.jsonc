@@ -1,8 +1,10 @@
 {
   // Cloudflare 的部署設定。
   //
-  // 這個專案是純靜態站（next.config.ts 設了 output: 'export'），沒有伺服器端程式，
-  // 所以不設 "main"：沒有 Worker 腳本時，Cloudflare 直接把 out/ 當成網站內容送出去。
+  // 這個專案基本上是純靜態站（next.config.ts 設了 output: 'export'）。
+  // "assets" 把 out/ 當網站內容送出去；"main" 那支 Worker 只有在路徑
+  // 對不到 out/ 裡任何檔案時才會被叫到，也就是只服務 /api/feedback。
+  // 一般頁面不會經過它，所以加了收件端點之後站還是靜態站。
   //
   // 為什麼需要這個檔：Cloudflare 現在從 Git 建專案走的是 Workers Builds，
   // 部署指令固定是 `npx wrangler deploy`，而那行指令要有這份設定才知道要部署什麼。
@@ -11,9 +13,28 @@
   // "name" 必須和 Cloudflare 上那個 Worker 的名字一致，否則會部署到別的地方去。
   "name": "pokemongobattles",
   "compatibility_date": "2026-11-09",
+  "main": "worker/index.ts",
   "assets": {
     "directory": "./out",
+    // Worker 要能把非 API 的請求交還給靜態資產，就得有這個綁定
+    "binding": "ASSETS",
     // 找不到的路徑回 out/404.html，而不是預設的空白 404
     "not_found_handling": "404-page"
-  }
+  },
+  // 不是秘密的設定放這裡，跟著 repo 走。金鑰走 `wrangler secret put`，不要寫進來。
+  "vars": {
+    "FEEDBACK_TO": "glenwen.studio@gmail.com",
+    // 寄件人要是 Resend 驗證過的網域。還沒有自己的網域就先用 Resend 的共用寄件人，
+    // 顯示名稱故意用純英數：避免中文在某些信箱的標頭變成亂碼
+    "FEEDBACK_FROM": "Pokemon GO Battles <onboarding@resend.dev>"
+  },
+  // 同一個 IP 一分鐘最多五次。需要 wrangler 4.36 以上，period 只能填 10 或 60。
+  // 這道是「別讓人一直按」等級的防護，不是嚴格的全球計數（限制是各節點各自算的）
+  "ratelimits": [
+    {
+      "name": "FEEDBACK_RATE",
+      "namespace_id": "1001",
+      "simple": { "limit": 5, "period": 60 }
+    }
+  ]
 }

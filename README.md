@@ -113,10 +113,12 @@ npm run build               # 產出 out/，直接丟任何靜態主機
   所以第一天就有紀錄可看，不是空的。
 
 部署在 Cloudflare（免費方案）。從 Git 建專案現在走的是 **Workers Builds**，
-部署指令固定 `npx wrangler deploy`，所以 repo 裡要有 `wrangler.jsonc`：
-純靜態站不設 `main`，只指定 `assets.directory` 為 `out`，
-Cloudflare 就直接把它當網站內容送出去。少了這個檔，Build 會過但 Deploying 會失敗。
+部署指令固定 `npx wrangler deploy`，所以 repo 裡要有 `wrangler.jsonc`。
+少了這個檔，Build 會過但 Deploying 會失敗。
 `wrangler.jsonc` 裡的 `name` 必須和 Cloudflare 上那個 Worker 同名。
+`assets.directory` 指到 `out`，`main` 指到 [`worker/index.ts`](worker/index.ts)——
+**路徑對得到 `out/` 裡的檔案就直接送檔案，那支 Worker 根本不會被叫到**，
+只有對不到的路徑才會進去（也就是 `/api/feedback`）。所以站還是靜態站。
 `.node-version` 指定 Node 22，不依賴建置映像的預設值（wrangler 4 也要求 Node ≥22）。
 
 `.github/workflows/daily-data.yml` 是每天跑一次的排程。推上 GitHub 之後要做兩件事：
@@ -493,9 +495,55 @@ pvpoke 的 `ActionLogic` 是 1294 行的 DP 搜尋，本專案只移植了三段
 
 頁尾的署名與資料來源併成一行，**直接放在背景上不做卡片**：
 這裡不是內容是落款，圈一個框會跟上面的資料卡片搶。**建議回饋**按鈕用米白實色，
-跟站上其他按鈕同一層。信寄到 `glenwen.studio@gmail.com`，
-主旨與內文先帶好**目前分頁**和**資料版本**——回饋最常漏的就是「在哪一頁看到的」，
-問一輪再回一輪太慢。
+跟站上其他按鈕同一層。
+
+### 建議回饋（全站唯一的伺服器端程式）
+
+按鈕開的是彈窗表單，不是 `mailto:`。**為什麼不用 `mailto:` 當主要路徑**：
+手機幾乎都會開信箱 app，但桌機只用網頁版 Gmail、又沒設過預設處理程式的人，
+點了會完全沒反應，而且不會有任何錯誤提示——使用者只會覺得按鈕壞了。
+所以 `mailto:` 退成備案，信箱位址本身直接寫在彈窗裡（還附一顆複製鈕），
+三條路同時成立：填表送出、點連結開信箱、複製位址自己寄。
+
+- 彈窗 [`src/components/Feedback.tsx`](src/components/Feedback.tsx) 用原生 `<dialog>`：
+  Esc 關閉、焦點鎖在裡面、背景點不到都是瀏覽器內建的。
+  焦點**要自己呼叫 `focus()`**：React 的 `autoFocus` 是在掛載那一刻執行，
+  那時 dialog 還沒開；而 `showModal()` 找的是 DOM 上的 `autofocus` 屬性，
+  React 又不會真的寫進去。兩邊都落空的話焦點會停在右上角的關閉鈕
+- **鎖背景捲動要把捲軸的寬度補回來。** `overflow: hidden` 一下去捲軸就消失，
+  可視寬度多出 15px，整頁橫向跳一下——看起來很像遮罩沒蓋滿，其實遮罩是滿的，
+  是底下的內容位移了。`scrollbar-gutter: stable` 救不了：Chromium 只在 overflow
+  是 `auto`／`scroll` 時保留 gutter。做法是開窗前先量
+  `innerWidth - documentElement.clientWidth` 寫進 `--sbw`，鎖的同時補一個同寬的
+  `padding-right`（鎖下去才量會量到 0）。浮水印是 `fixed`，定位基準是視窗不是
+  html 的內容框，要另外跟著縮一次
+- 姓名與信箱都選填，只有內容必填。送出時一起帶上**目前分頁**與**資料版本**——
+  回饋最常漏的就是「在哪一頁看到的」，問一輪再回一輪太慢。
+  有留信箱就設成 `reply_to`，在信箱裡直接按「回覆」就是回給他
+- 收件端點 [`worker/index.ts`](worker/index.ts) 寄信走 **Resend**。
+  三道防護：**蜜罐**欄位（人看不到，填了就回 `{ok:true}` 假裝成功，
+  不讓機器人知道被擋，才不會換個方式再來——注意不能用 `display:none`，
+  有些自動填表的程式會跳過藏起來的欄位）、**頻率限制**（同 IP 一分鐘五次，
+  用 Cloudflare 的 ratelimits 綁定，先擋再讀 body）、**長度上限**
+- 回應一律是 `{ok:true}` 或 `{ok:false,error:'中文'}`，`error` 會原樣顯示在彈窗裡，
+  所以不要往裡面塞技術細節。寄不出去時訊息會指回下面那個信箱
+
+設定（**金鑰不進 repo**）：
+
+```
+npx wrangler secret put RESEND_API_KEY
+```
+
+收件人與寄件人是 `wrangler.jsonc` 的 `vars`，跟著 repo 走。
+寄件人用的是 Resend 的共用測試位址 `onboarding@resend.dev`，**不需要自己的網域**，
+代價是它**只寄得到 Resend 帳號本身的那個信箱**——寄給別人會回 403。
+這裡的收件人剛好就是帳號本人，所以剛好夠用；
+哪天要副本給別人、或要寄確認信給回饋的人，就得去 Resend 驗一個自己的網域，
+再把 `FEEDBACK_FROM` 換成那個網域上的位址。
+本機測要在專案根目錄開一個 `.dev.vars`（已經在 `.gitignore` 裡），
+照 `.dev.vars.example` 填，然後 `npm run dev:api`
+（那是 `next build` 再 `wrangler dev`；`npm run dev` 沒有 API，
+送出會拿到 404 走失敗分支）。wrangler 4 要 **Node ≥ 22**，`.node-version` 已經指定。
 
 ## 還沒做
 

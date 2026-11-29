@@ -3,13 +3,14 @@
 import { useEffect, useState } from 'react';
 import BoxTab from '@/components/BoxTab';
 import ChangelogView from '@/components/Changelog';
+import Feedback from '@/components/Feedback';
 import Logo, { ballForCp } from '@/components/Logo';
 import Simulator from '@/components/Simulator';
 import MoveTable from '@/components/MoveTable';
 import PokemonTable from '@/components/PokemonTable';
 import TeamTable from '@/components/TeamTable';
 import TypeTab from '@/components/TypeTab';
-import { CheckIcon, MailIcon } from '@/components/Icon';
+import { CheckIcon } from '@/components/Icon';
 import { useAppData } from '@/lib/app-data';
 import { useBox } from '@/lib/collection';
 import { LEAGUES, type LeagueCp } from '@/lib/stats';
@@ -25,30 +26,6 @@ const TABS = [
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
-
-const FEEDBACK_TO = 'glenwen.studio@gmail.com';
-
-/**
- * 建議回饋的 mailto。
- *
- * 分頁與資料版本先填進信裡：回饋最常漏掉的就是「在哪一頁看到的」，
- * 問一輪再回一輪很慢，不如寄出去的時候就帶著。
- *
- * @param tab 目前分頁
- * @param stamp 資料版本（gamemaster 的日期）
- */
-function feedbackHref(tab: TabId, stamp: string) {
-  const label = TABS.find((t) => t.id === tab)?.label ?? '';
-  const body = [
-    '（請寫下你的建議，或遇到的問題）',
-    '',
-    '',
-    '— 以下是自動帶上的，方便對照，不用刪 —',
-    `分頁：${label}`,
-    `資料版本：${stamp}`,
-  ].join('\n');
-  return `mailto:${FEEDBACK_TO}?subject=${encodeURIComponent('Pokémon GO 對戰表 建議回饋')}&body=${encodeURIComponent(body)}`;
-}
 
 /** 沒帶 hash 就開第一個分頁，順序一改就跟著改 */
 const FIRST: TabId = TABS[0].id;
@@ -152,9 +129,10 @@ export default function Page() {
           </span>
           <span>出招決策是 pvpoke 搜尋演算法的簡化版</span>
         </div>
-        <a className="fb-btn" href={feedbackHref(tab, meta.gamemasterTimestamp.slice(0, 10))}>
-          <MailIcon size={14} />建議回饋
-        </a>
+        <Feedback
+          tabLabel={TABS.find((t) => t.id === tab)?.label ?? ''}
+          stamp={meta.gamemasterTimestamp.slice(0, 10)}
+        />
       </footer>
     </div>
   );

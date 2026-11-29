@@ -1,0 +1,4 @@
+# Resend 的 API key，給 `npm run dev:api` 在本機用。
+# 正式環境不是讀這個檔，是 `npx wrangler secret put RESEND_API_KEY`。
+# 這個檔案複製成 .dev.vars 再填，.dev.vars 不會進 repo。
+RESEND_API_KEY=re_xxxxxxxxxxxxxxxxxxxx

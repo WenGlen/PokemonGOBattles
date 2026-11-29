@@ -9,6 +9,7 @@
     "verify": "tsc -p tsconfig.verify.json && node scripts/mark-verify-cjs.mjs && node .verify/scripts/verify-sim.js",
     "typecheck": "tsc --noEmit",
     "dev": "next dev -p 4321",
+    "dev:api": "next build && npx wrangler dev",
     "build": "next build",
     "start": "next start -p 4321"
   },
@@ -21,6 +22,7 @@
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "typescript": "^5.7"
+    "typescript": "^5.7",
+    "wrangler": "^4.169.1"
   }
 }
