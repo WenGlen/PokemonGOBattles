@@ -9,6 +9,12 @@ export const FEEDBACK_TO = 'glenwen.studio@gmail.com';
 /** idle 可填、sending 送出中、ok 已送出、error 失敗（err 有話要說） */
 type Status = 'idle' | 'sending' | 'ok' | 'error';
 
+/** mailto 的網址長度有上限，各家不一，大致兩千字元上下，超過整條連結會失效 */
+const MAILTO_MAX = 1900;
+
+/** 被截掉時接在後面的話。不講的話對方會以為自己寫的東西就只剩這些 */
+const CUT = '…（太長被截掉了，後面請自己補上）';
+
 /**
  * 直接寄信的 mailto。
  *
@@ -16,20 +22,42 @@ type Status = 'idle' | 'sending' | 'ok' | 'error';
  * Gmail 又沒設過預設處理程式的人，點了會完全沒反應。所以這條是備案，
  * 主要路徑是彈窗裡的表單，而信箱位址本身要能被看見、被複製。
  *
+ * 送出失敗時會把已經打好的內容帶進來。不帶的話那些字就沒了，得在信箱裡
+ * 重打一次——認真寫了一段話的人走到這一步多半就放棄了。
+ *
  * @param tabLabel 目前分頁的名稱
  * @param stamp 資料版本（gamemaster 的日期）
+ * @param draft 彈窗裡已經填的東西；沒有就放預設的提示文字
  */
-function mailtoHref(tabLabel: string, stamp: string): string {
-  const body = [
-    '（請寫下你的建議，或遇到的問題）',
+function mailtoHref(
+  tabLabel: string,
+  stamp: string,
+  draft?: { name: string; message: string },
+): string {
+  const tail = [
     '',
     '',
     '— 以下是自動帶上的，方便對照，不用刪 —',
+    ...(draft?.name.trim() ? [`稱呼：${draft.name.trim()}`] : []),
     `分頁：${tabLabel}`,
     `資料版本：${stamp}`,
-  ].join('\n');
+  ];
   const subject = encodeURIComponent('Pokémon GO 對戰表 建議回饋');
-  return `mailto:${FEEDBACK_TO}?subject=${subject}&body=${encodeURIComponent(body)}`;
+  const build = (head: string) =>
+    `mailto:${FEEDBACK_TO}?subject=${subject}&body=${encodeURIComponent([head, ...tail].join('\n'))}`;
+
+  const written = draft?.message.trim();
+  if (!written) return build('（請寫下你的建議，或遇到的問題）');
+
+  // 中文編碼成 %XX 會膨脹三倍，長度很容易爆掉。直接算要砍幾個字不準
+  // （編碼後的長度跟字元種類有關），用逼近的比較穩
+  let text = written;
+  let href = build(text);
+  while (href.length > MAILTO_MAX && text.length > 40) {
+    text = text.slice(0, Math.floor(text.length * 0.85));
+    href = build(text + CUT);
+  }
+  return href;
 }
 
 /**
@@ -122,7 +150,9 @@ export default function Feedback({ tabLabel, stamp }: { tabLabel: string; stamp:
     }
   }
 
-  const href = mailtoHref(tabLabel, stamp);
+  const href = mailtoHref(tabLabel, stamp, { name, message: msg });
+  // 已送出那一格講的是「還想補充」，等於新的一封，不該把剛寄出去的內容再帶一次
+  const hrefFresh = mailtoHref(tabLabel, stamp);
   const sending = status === 'sending';
 
   return (
@@ -145,7 +175,7 @@ export default function Feedback({ tabLabel, stamp }: { tabLabel: string; stamp:
             </p>
             <div className="fb-foot">
               <span className="fb-alt">
-                還想補充就直接寄到 <a href={href}>{FEEDBACK_TO}</a>
+                還想補充就直接寄到 <a href={hrefFresh}>{FEEDBACK_TO}</a>
               </span>
               <button type="button" className="fb-send" onClick={() => setOpen(false)}>關閉</button>
             </div>
@@ -201,7 +231,14 @@ export default function Feedback({ tabLabel, stamp }: { tabLabel: string; stamp:
               onChange={(e) => setTrap(e.target.value)}
             />
 
-            {status === 'error' && <p className="fb-err" role="alert">{err}</p>}
+            {status === 'error' && (
+              <p className="fb-err" role="alert">
+                {err}
+                {msg.trim() && (
+                  <span className="fb-err-sub">下面那個連結已經把你打的內容帶進去了，點了不用重打。</span>
+                )}
+              </p>
+            )}
 
             <div className="fb-foot">
               <span className="fb-alt">

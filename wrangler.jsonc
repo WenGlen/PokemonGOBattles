@@ -28,6 +28,10 @@
     // 顯示名稱故意用純英數：避免中文在某些信箱的標頭變成亂碼
     "FEEDBACK_FROM": "Pokemon GO Battles <onboarding@resend.dev>"
   },
+  // 把 console 的輸出留在 Cloudflare 的 Workers Logs，儀表板才查得到。
+  // 不開的話 log 只有在有人正在跑 wrangler tail 的當下才看得到，
+  // 事後要追某一封信的下落就沒東西可查了
+  "observability": { "enabled": true },
   // 同一個 IP 一分鐘最多五次。需要 wrangler 4.36 以上，period 只能填 10 或 60。
   // 這道是「別讓人一直按」等級的防護，不是嚴格的全球計數（限制是各節點各自算的）
   "ratelimits": [

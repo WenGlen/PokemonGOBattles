@@ -128,6 +128,14 @@ async function handleFeedback(request: Request, env: Env): Promise<Response> {
     console.error('resend 失敗', res.status, await res.text());
     return json({ ok: false, error: '寄信失敗了，請改用下面的信箱寄給我' }, 502);
   }
+
+  // Resend 收下之後會回一個郵件 id。一定要記下來：
+  // 「API 回成功」只代表它收了，不代表收件人真的看到——中間還有可能被退件、
+  // 被歸到別的分頁、或被收件端丟掉。那時候唯一查得到下落的東西就是這個 id，
+  // 拿去 Resend 後台的 Emails 一搜就知道卡在哪一段。
+  // 要在儀表板查得到而不是只能即時 tail，wrangler.jsonc 要開 observability
+  const sent = (await res.json().catch(() => null)) as { id?: string } | null;
+  console.log('resend 已收下', sent?.id ?? '(沒回 id)');
   return json({ ok: true });
 }
 
