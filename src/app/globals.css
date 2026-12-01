@@ -1087,6 +1087,7 @@ html:has(dialog.fb[open]) .wm { right: var(--sbw, 0px); }
 .tm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 5px; }
 /* 屬性名一律維持灰色，訊號只放在數字上——十八格都上色就等於都沒上色 */
 .tm-cell {
+  position: relative;
   display: grid; grid-template-columns: 16px 1fr auto; gap: 6px; align-items: center;
   padding: 6px 9px; border-radius: 999px; font-size: 11.5px; color: var(--muted);
   background: var(--surface-2);
@@ -1118,6 +1119,29 @@ html:has(dialog.fb[open]) .wm { right: var(--sbw, 0px); }
 .tm-cell.o-r2 { outline-width: 2px; outline-color: var(--ef-r2); }
 .tm-cell.o-r3 { outline-width: 2px; outline-color: var(--ef-r3); }
 .tm-cell.hot[class*='o-'] { outline-width: 3px; }
+
+/* 底邊的記號壓在外框線上：顏色已經由外框講了一次，這裡再用形狀講一次。
+   記號不給底色，直接壓上去——它跟外框同一個顏色，線從記號後面穿過去也看不出來，
+   等於線在那一段斷掉。
+
+   bottom 不是對齊外框（那是 2px）而是再抬高 3px：圓心正好落在線上的時候，
+   尖刺的左右兩根剛好被線蓋掉，剩下上下兩根，遠看會誤認成一個圓點；
+   抬高之後左右兩根露在格子裡面，八芒的形狀才認得出來。
+   只有最下面那根還壓在線上，所以仍然是「掛在框上」而不是漂在格子裡。
+
+   記號畫 15px（格子裡的記號是 13px）也是為了這 3px：盾牌是尖底的，
+   12px 的時候尖端剛好落在線上，看起來像被線切掉；放大之後尖端穿過去，
+   線改從盾牌比較寬的腰上通過，形狀就完整了。
+   圓心固定在 bottom 5px，所以放大不會把尖刺的左右兩根再壓回線上 */
+.tm-hit {
+  position: absolute; left: 50%; bottom: 5px; transform: translate(-50%, 50%);
+  display: inline-flex; gap: 2px; line-height: 0;
+}
+.tm-cell.o-w2 .tm-hit { color: var(--ef-w2); }
+.tm-cell.o-w1 .tm-hit { color: var(--ef-w1); }
+.tm-cell.o-r1 .tm-hit { color: var(--ef-r1); }
+.tm-cell.o-r2 .tm-hit { color: var(--ef-r2); }
+.tm-cell.o-r3 .tm-hit { color: var(--ef-r3); }
 
 /* ── 列表：給一點層次，不要整片同一個字級 ────────────── */
 /* 名字不折行：窄螢幕折起來會變成「美錄梅／塔」，寧可整張表橫捲 */

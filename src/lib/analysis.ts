@@ -372,10 +372,32 @@ const TAG_ICON: Record<string, string> = {
   自帶強化: '📈',
   能降對手: '📉',
   丟招有代價: '⚠️',
+  打擊面廣: '🌐',
+  打擊面窄: '📍',
+  無盲區: '👀',
+  盲區多: '🕳️',
   弱點少: '🧱',
   弱點多: '🎯',
   抗性廣: '🧿',
   有雙重弱點: '🩸',
+};
+
+/**
+ * 攻擊面的門檻，單位是屬性數（18 個單屬性裡面有幾個）。
+ *
+ * 這裡寫固定值而不是跟同聯盟比：三個聯盟都量過，分布幾乎一模一樣
+ * （剋得到幾種屬性：p20 = 5、中位 = 7、p80 = 8），寫死不會跑掉，
+ * 而且「剋得到九種以上算廣」講得出口，「贏過同聯盟八成」講不出是幾種。
+ *
+ * 量到的命中率：打擊面廣 14–19%、打擊面窄 12–15%、盲區多 7–10%、無盲區 68–74%。
+ */
+const COVER = {
+  /** 剋得到這麼多種屬性就算打擊面廣 */
+  wide: 9,
+  /** 只剋得到這麼少就算窄——招式全擠在同一個屬性通常就落在這裡 */
+  narrow: 4,
+  /** 這麼多種屬性把你的招全抗掉就算盲區多 */
+  blind: 2,
 };
 
 /**
@@ -456,7 +478,32 @@ export function roleTags(
     tags.push({ tone: 'bad', label: '丟招有代價', why: '所有大招丟出去都會降自己的能力，不能亂丟' });
   }
 
-  // ── 屬性 ──
+  // ── 攻擊面 ──
+  // 只拿推薦組合算，而且沒上榜（沒有推薦組合）就整組不給：
+  // 拿學得會的全部招式算，屬性一多，每一隻都會中「打擊面廣」，等於沒講。
+  if (st.moveset && st.moveset.length) {
+    const off = offenseProfile(p, moveById, st.moveset);
+    const zh = (ts: string[]) => ts.map((t) => TYPE_ZH[t]).join('、');
+    const wide = off.strong.length;
+    const blind = off.weak.length;
+    if (wide >= COVER.wide) {
+      tags.push({ tone: 'good', label: '打擊面廣', why: `推薦組合剋得到 ${wide} 種屬性（${zh(off.strong)}）`, from: st.moveset });
+    } else if (wide <= COVER.narrow) {
+      tags.push({
+        tone: 'bad', label: '打擊面窄', from: st.moveset,
+        why: wide === 0
+          ? '推薦組合對哪一種屬性都打不出剋制'
+          : `推薦組合只剋得到 ${wide} 種屬性（${zh(off.strong)}）`,
+      });
+    }
+    if (blind === 0) {
+      tags.push({ tone: 'good', label: '無盲區', why: '無任一種屬性能抵抗推薦組合，至少是普通傷害', from: st.moveset });
+    } else if (blind >= COVER.blind) {
+      tags.push({ tone: 'bad', label: '盲區多', why: `推薦組合打不動 ${zh(off.weak)} 這 ${blind} 種屬性`, from: st.moveset });
+    }
+  }
+
+  // ── 屬性（防守） ──
   const d = defenseProfile(p.types);
   const weakCount = d.weak.length + d.weak2.length;
   if (weakCount <= 2) tags.push({ tone: 'good', label: '弱點少', why: `只被 ${weakCount} 種屬性剋` });
@@ -482,7 +529,11 @@ export function roleTags(
 export type RadarKey = 'atk' | 'bulk' | 'dpt' | 'ept' | 'dpe';
 
 /**
- * 五個軸的順序就是畫出來的順序：體質兩項、出手三項。
+ * 順序就是畫出來的順序，從正上方開始順時針：攻擊、耐久、充能、爆發、快攻。
+ *
+ * 這個順序是為了**把會造成傷害的三項排在同一側**——攻擊在正上方，
+ * 快攻與爆發落在左半邊，右半邊留給耐久與充能這兩個不直接打人的。
+ * 形狀偏左就是打人的，偏右就是耐打、轉能量快的，看形狀就分得出來。
  *
  * 防禦與 HP 合成「耐久」（相乘）而不是各站一軸：
  * 這兩個在對戰裡從來不是分開用的——防高血薄跟防薄血高是同一件事，
@@ -504,8 +555,8 @@ export const RADAR_AXES: {
     fmt: (v) => Math.round(v).toLocaleString(),
     sub: (v) => `防 ${v.def.toFixed(1)} × HP ${Math.round(v.hp)}`,
   },
-  { key: 'dpe', label: '爆發', hint: '最佳大招每點能量的傷害（DPE）', fmt: (v) => v.toFixed(2) },
   { key: 'ept', label: '充能', hint: '最佳快招每回合能量（EPT）', fmt: (v) => v.toFixed(2) },
+  { key: 'dpe', label: '爆發', hint: '最佳大招每點能量的傷害（DPE）', fmt: (v) => v.toFixed(2) },
   { key: 'dpt', label: '快攻', hint: '最佳快招每回合傷害（DPT）', fmt: (v) => v.toFixed(2) },
 ];
 

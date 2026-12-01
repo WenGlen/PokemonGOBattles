@@ -32,13 +32,18 @@ export function Marks({ mult, size = 13 }: { mult: number; size?: number }) {
  *
  * 一格同時講兩件事，用兩種編碼分開：
  *   **底色與記號**＝這隻挨那個屬性的倍率（防守面，永遠在）
- *   **外框**＝滑過／選到的那一招打那個屬性的倍率（攻擊面，跟著招式走）
+ *   **外框與底邊的記號**＝滑過／選到的那一招打那個屬性的倍率（攻擊面，跟著招式走）
  *
  * 兩面本來就是獨立的兩件事，用切換會看不到關係；
  * 一個填色一個描邊就能同時看，而且外框用 outline 不是 border——
  * outline 不占位置，粗細變化不會讓十八格跟著位移。
  *
  * 兩面共用同一套顏色（見 effClass）：紅橘＝倍率高、綠藍＝倍率低。
+ *
+ * 外框只有顏色不夠認——十八格都是細線，紅橘綠掃過去分不出哪格是哪段，
+ * 所以底邊再掛一個記號壓在外框線上：**尖刺＝打得動、盾＝被擋下**，一級一個、兩級兩個。
+ * 用的是跟格子裡同一組圖，只是裡面講「挨打」、外面講「打人」。
+ * 記號不給底色——它跟外框同色，線從後面穿過去看不出來，等於線在那一段斷掉。
  *
  * 格子裡不寫倍率。十八個 ×1.00、×0.63 排在一起只會互相干擾，
  * 數字改放在**格子底下的圖例**上講一次；圖例只列真的出現的那幾段，
@@ -84,13 +89,17 @@ export default function TypeMatrix({ types, atk }: { types: string[]; atk: AtkFo
               <TypeIcon type={t} size={16} />
               <span className="tm-name">{TYPE_ZH[t]}</span>
               <Marks mult={def} />
+              {/* 打成平手（line 是空的）就不掛，十八格都掛記號等於都沒掛 */}
+              {line && hit !== null && (
+                <span className="tm-hit" aria-hidden="true"><Marks mult={hit} size={15} /></span>
+              )}
             </div>
           );
         })}
       </div>
 
       <div className="tm-bar">
-        {atk && <span className="tm-hint">外框為招式倍率</span>}
+        {atk && <span className="tm-hint">外框與底邊記號為招式倍率</span>}
         <div className="tm-legend">
           {legend.map((m) => (
             <span key={m} className={`tm-lg ef-${effClass(m)}`}>
