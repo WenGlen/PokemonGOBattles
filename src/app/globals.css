@@ -1132,9 +1132,13 @@ html:has(dialog.fb[open]) .wm { right: var(--sbw, 0px); }
    記號畫 15px（格子裡的記號是 13px）也是為了這 3px：盾牌是尖底的，
    12px 的時候尖端剛好落在線上，看起來像被線切掉；放大之後尖端穿過去，
    線改從盾牌比較寬的腰上通過，形狀就完整了。
-   圓心固定在 bottom 5px，所以放大不會把尖刺的左右兩根再壓回線上 */
+   圓心固定在 bottom 5px，所以放大不會把尖刺的左右兩根再壓回線上。
+
+   left 給 62% 不是置中：格子左邊是屬性名、右邊只有 0–2 個挨打記號，
+   右半邊空得多。62% 是量出來的——記號落在這裡，離屬性名與離右邊記號
+   都是 18px 上下，剛好卡在中間那段空白 */
 .tm-hit {
-  position: absolute; left: 50%; bottom: 5px; transform: translate(-50%, 50%);
+  position: absolute; left: 62%; bottom: 5px; transform: translate(-50%, 50%);
   display: inline-flex; gap: 2px; line-height: 0;
 }
 .tm-cell.o-w2 .tm-hit { color: var(--ef-w2); }
