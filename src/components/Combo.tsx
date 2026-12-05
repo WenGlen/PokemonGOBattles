@@ -28,6 +28,7 @@ export default function Combo({
   const [active, setActive] = useState(0);
   const boxRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const selected = list.find((p) => p.id === value);
 
@@ -53,10 +54,17 @@ export default function Combo({
     listRef.current?.children[active]?.scrollIntoView({ block: 'nearest' });
   }, [active, open]);
 
+  /**
+   * 選好一隻，順手把焦點收掉。
+   *
+   * 關起來之後這個框就不是搜尋框了（顯示的是選到的名字），
+   * 焦點留著的話接下來打的字會跑進看不見的 query，打了沒反應。
+   */
   function pick(id: string) {
     onChange(id);
     setOpen(false);
     setQuery('');
+    inputRef.current?.blur();
   }
 
   return (
@@ -67,12 +75,29 @@ export default function Combo({
         </span>
       )}
       <input
+        ref={inputRef}
         type="text"
         value={open ? query : selected ? zhName(selected) : ''}
         placeholder="搜尋寶可夢（中文或英文）…"
         onFocus={() => { setOpen(true); setQuery(''); setActive(0); }}
-        onChange={(e) => { setQuery(e.target.value); setActive(0); setOpen(true); }}
+        onChange={(e) => {
+          // 關起來之後進來的字一律不收，而且要**直接把框寫回去**。
+          //
+          // 中文輸入法在候選還亮著的時候就已經把字填進框裡了（注音打 ㄍㄨˇ，框裡就是「古」），
+          // 那段組字要等你點完選單才真正送出，於是接在名字後面變成「古月鳥古」。
+          // 這時候 value 算出來的還是同一個名字，props 沒變 React 就不會去動 DOM，
+          // 光是不收字沒有用，得自己寫回去。
+          if (!open) {
+            e.currentTarget.value = selected ? zhName(selected) : '';
+            return;
+          }
+          setQuery(e.target.value);
+          setActive(0);
+        }}
         onKeyDown={(e) => {
+          // 組字中的按鍵不算數：注音、拼音都是按 Enter 送出候選字，
+          // 那個 Enter 會被下面當成「確認選單上那一隻」，選到的是上一輪過濾的結果
+          if (e.nativeEvent.isComposing) return;
           if (e.key === 'ArrowDown') { e.preventDefault(); setActive((i) => Math.min(i + 1, filtered.length - 1)); }
           else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((i) => Math.max(i - 1, 0)); }
           else if (e.key === 'Enter' && filtered[active]) { e.preventDefault(); pick(filtered[active].id); }
