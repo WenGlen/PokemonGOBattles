@@ -344,6 +344,8 @@ export interface RoleTag {
   why: string;
   /** 標籤前面的小圖，掃過去先看圖再讀字 */
   icon: string;
+  /** 排在哪一行：body（體質）在上、move（招式）在下 */
+  group: TagGroup;
   /**
    * 判斷依據的招式不在推薦組合裡。
    *
@@ -354,34 +356,42 @@ export interface RoleTag {
   offRec: boolean;
 }
 
-/**
- * 標籤的配圖。集中放一張表，新增標籤時只要改這裡，
- * 不用在十幾個 push 點各補一個欄位。
- */
-const TAG_ICON: Record<string, string> = {
-  肉盾: '🛡️',
-  脆: '🥚',
-  高攻: '⚔️',
-  玻璃炮: '💣',
-  出招快: '⚡',
-  充能快: '🔋',
-  快招就會痛: '👊',
-  大招便宜: '🪙',
-  高爆發: '💥',
-  誘餌好用: '🎣',
-  自帶強化: '📈',
-  能降對手: '📉',
-  丟招有代價: '⚠️',
-  打擊面廣: '🌐',
-  打擊面窄: '📍',
-  無盲區: '👀',
-  盲區多: '🕳️',
-  弱點少: '🧱',
-  弱點多: '🎯',
-  抗性廣: '🧿',
-  有雙重弱點: '🩸',
-};
+/** 標籤排在哪一行：體質換招也不會變，招式換一組招就會變 */
+export type TagGroup = 'body' | 'move';
 
+/**
+ * 標籤的配圖與分組。集中放一張表，新增標籤時只要改這裡，
+ * 不用在十幾個 push 點各補欄位。
+ *
+ * 分組就是畫面上的行：**體質一行、招式一行**。這兩件事性質不同——
+ * 體質是「牠本來就這樣」，招式是「這組招的關係，換一組就不一樣」。
+ * 混在一行排，看的人得自己一個一個認是哪一種。
+ */
+const TAG_META: Record<string, { icon: string; group: TagGroup }> = {
+  // 體質：數值與屬性，換招也不會變
+  肉盾: { icon: '🛡️', group: 'body' },
+  脆: { icon: '🥚', group: 'body' },
+  高攻: { icon: '⚔️', group: 'body' },
+  玻璃炮: { icon: '💣', group: 'body' },
+  弱點少: { icon: '🧱', group: 'body' },
+  弱點多: { icon: '🎯', group: 'body' },
+  抗性廣: { icon: '🧿', group: 'body' },
+  有雙重弱點: { icon: '🩸', group: 'body' },
+  // 招式：換一組招就會變
+  出招快: { icon: '⚡', group: 'move' },
+  充能快: { icon: '🔋', group: 'move' },
+  快招就會痛: { icon: '👊', group: 'move' },
+  大招便宜: { icon: '🪙', group: 'move' },
+  高爆發: { icon: '💥', group: 'move' },
+  誘餌好用: { icon: '🎣', group: 'move' },
+  自帶強化: { icon: '📈', group: 'move' },
+  能降對手: { icon: '📉', group: 'move' },
+  丟招有代價: { icon: '⚠️', group: 'move' },
+  打擊面廣: { icon: '🌐', group: 'move' },
+  打擊面窄: { icon: '📍', group: 'move' },
+  無盲區: { icon: '👀', group: 'move' },
+  盲區多: { icon: '🕳️', group: 'move' },
+};
 /**
  * 攻擊面的門檻，單位是屬性數（18 個單屬性裡面有幾個）。
  *
@@ -414,7 +424,7 @@ export function roleTags(
 ): RoleTag[] {
   // 配圖與「在不在推薦裡」統一在最後補，這裡只管判斷。
   // from 是這個標籤的依據招式；沒有 from 的（體質、屬性）跟招式無關
-  const tags: (Omit<RoleTag, 'icon' | 'offRec'> & { from?: string[] })[] = [];
+  const tags: (Omit<RoleTag, 'icon' | 'offRec' | 'group'> & { from?: string[] })[] = [];
   const fasts = p.fast.map((id) => moveById.get(id)).filter(Boolean) as MoveData[];
   const chargeds = p.charged.map((id) => moveById.get(id)).filter(Boolean) as MoveData[];
   const bulk = st.def * st.hp;
@@ -517,11 +527,15 @@ export function roleTags(
 
   // 沒有推薦組合（沒上榜）就分不出來，一律當成在推薦裡，不要整排轉灰
   const rec = st.moveset && st.moveset.length ? new Set(st.moveset) : null;
-  return tags.map(({ from, ...t }) => ({
-    ...t,
-    icon: TAG_ICON[t.label] ?? '•',
-    offRec: Boolean(rec && from && from.length > 0 && !from.every((id) => rec.has(id))),
-  }));
+  return tags.map(({ from, ...t }) => {
+    const meta = TAG_META[t.label] ?? { icon: '•', group: 'body' as const };
+    return {
+      ...t,
+      icon: meta.icon,
+      group: meta.group,
+      offRec: Boolean(rec && from && from.length > 0 && !from.every((id) => rec.has(id))),
+    };
+  });
 }
 
 /* ── 雷達圖 ────────────────────────────────────────── */

@@ -92,6 +92,11 @@ export default function PokemonDetail({ p, data, ctx, radarCtx, compare, st, onC
   const [hover, setHover] = useState<string | null>(null);
 
   const tags = roleTags(p, st, data.moveById, ctx);
+  /* 體質一行、招式一行：換招會變的跟不會變的分開，不用自己一個一個認。
+     某一組一個都沒有時那一行不畫，免得留一道沒有來由的空隙 */
+  const tagRows = (['body', 'move'] as const)
+    .map((group) => ({ group, items: tags.filter((t) => t.group === group) }))
+    .filter((r) => r.items.length > 0);
   const fasts = p.fast.map((id) => data.moveById.get(id)).filter(Boolean) as MoveData[];
   const chargeds = p.charged.map((id) => data.moveById.get(id)).filter(Boolean) as MoveData[];
   const rec = new Set(st.moveset ?? []);
@@ -129,23 +134,25 @@ export default function PokemonDetail({ p, data, ctx, radarCtx, compare, st, onC
 
           {tags.length > 0 && (
             <div className="pd-tagbox">
-              <div className="pd-tags">
-                {tags.map((t) => (
-                  <button
-                    key={t.label}
-                    type="button"
-                    className={`tag-pill ${t.tone}${t.offRec ? ' off' : ''}${why?.label === t.label ? ' on' : ''}`}
-                    onMouseEnter={() => setHoverTag(t)}
-                    onMouseLeave={() => setHoverTag(null)}
-                    onFocus={() => setHoverTag(t)}
-                    onBlur={() => setHoverTag(null)}
-                    onClick={() => setPinned((w) => (w?.label === t.label ? null : t))}
-                  >
-                    <span className="tag-ico" aria-hidden>{t.icon}</span>
-                    {t.label}
-                  </button>
-                ))}
-              </div>
+              {tagRows.map(({ group, items }) => (
+                <div className="pd-tags" key={group}>
+                  {items.map((t) => (
+                    <button
+                      key={t.label}
+                      type="button"
+                      className={`tag-pill ${t.tone}${t.offRec ? ' off' : ''}${why?.label === t.label ? ' on' : ''}`}
+                      onMouseEnter={() => setHoverTag(t)}
+                      onMouseLeave={() => setHoverTag(null)}
+                      onFocus={() => setHoverTag(t)}
+                      onBlur={() => setHoverTag(null)}
+                      onClick={() => setPinned((w) => (w?.label === t.label ? null : t))}
+                    >
+                      <span className="tag-ico" aria-hidden>{t.icon}</span>
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              ))}
               {/* 依據就寫在標籤正下方，不用把視線拉到別的地方找 */}
               <p className="pd-why">
                 {why

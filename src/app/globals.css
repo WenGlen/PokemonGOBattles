@@ -799,7 +799,11 @@ html:has(dialog.fb[open]) .wm { right: var(--sbw, 0px); }
 
 /* 標籤跟編號之間留寬一點，不然會黏成一團 */
 .pd-tagbox { min-width: 0; }
-.pd-tags { display: flex; gap: 6px; flex-wrap: wrap; align-content: flex-start; }
+/* 一組排不下會自己換行，所以行內的換行間距（5px）要收緊，
+   讓它跟下面那組的 14px 差到三倍——差太少就分不出是換行還是換組 */
+.pd-tags { display: flex; gap: 5px 6px; flex-wrap: wrap; align-content: flex-start; }
+/* 體質一行、招式一行 */
+.pd-tags + .pd-tags { margin-top: 14px; }
 .tag-pill {
   font: inherit; font-size: 11.5px; font-weight: 600; line-height: 1.5;
   padding: 3px 10px; border-radius: 8px; cursor: pointer;
