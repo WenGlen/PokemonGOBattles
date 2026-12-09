@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-07T01:58:55.207Z",
+  "fetchedAt": "2026-12-09T04:59:00.763Z",
   "gamemasterTimestamp": "2026-12-06 22:41:58",
   "source": {
     "url": "https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/gamemaster.min.json",
@@ -16,8 +16,8 @@
     "apiLangEn": "9"
   },
   "lastSourceCommit": {
-    "date": "2026-12-06T23:37:37Z",
-    "message": "Update notes"
+    "date": "2026-12-08T18:37:35Z",
+    "message": "GL ranking and meta group tweaks"
   },
   "counts": {
     "pokemon": 1623,
@@ -38,7 +38,7 @@
     {
       "name": "資料夠新（≤14 天）",
       "ok": true,
-      "detail": "距今 0.1 天"
+      "detail": "距今 2.3 天"
     },
     {
       "name": "寶可夢數量合理",
@@ -83,7 +83,7 @@
     {
       "name": "排名資料：超級聯盟",
       "ok": true,
-      "detail": "1157 筆，第一名 Melmetal（score 93.9）"
+      "detail": "1157 筆，第一名 Melmetal（score 94.1）"
     },
     {
       "name": "排名資料：高級聯盟",
