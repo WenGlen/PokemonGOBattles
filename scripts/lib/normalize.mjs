@@ -157,8 +157,16 @@ export function zhMoveNames(rawMoves, zh) {
   return base;
 }
 
-/** 只留已上線的寶可夢 */
-export const released = (gm) => (gm.pokemon ?? []).filter((p) => p.released);
+/**
+ * 只留已上線的寶可夢，並排除 pvpoke 標了 `duplicate` 的複本。
+ * pvpoke 會為特定賽事（例如 EUIC 的 `swalotm`）複製一隻，數值和招式跟本尊一模一樣，
+ * 只是給它們的組隊工具用；排名資料也不收。留著會變成兩隻同名同數值的寶可夢，
+ * 而且會被「寶可夢中文名沒有撞名」那項硬檢查擋下來（2026-12-10 起每日更新就是死在這裡）。
+ * @param {object} gm pvpoke gamemaster.min.json
+ * @returns {object[]} 要進網站的寶可夢
+ */
+export const released = (gm) =>
+  (gm.pokemon ?? []).filter((p) => p.released && !p.tags?.includes('duplicate'));
 
 /**
  * 把 pvpoke 的 gamemaster 瘦身成前端要的格式，順便掛上中文名。

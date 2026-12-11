@@ -20,7 +20,7 @@ import { writeFileSync, readFileSync, existsSync, mkdirSync, appendFileSync } fr
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SOURCES, TYPES, fetchJson, calcCP } from './lib/sources.mjs';
-import { fetchZhNames, zhMoveNames, normalizeBundle, normalizeRankings } from './lib/normalize.mjs';
+import { fetchZhNames, zhMoveNames, normalizeBundle, normalizeRankings, released } from './lib/normalize.mjs';
 import { diffBundles, diffRankings, isNotable, describe } from './lib/diff.mjs';
 import { fetchIconFileList, buildIconResolver, iconFor, iconUrl } from './lib/icons.mjs';
 
@@ -88,7 +88,8 @@ async function main() {
 
   // ── 2. 驗證 ────────────────────────────────────────────────
   const moveById = new Map((gm.moves ?? []).map((m) => [m.moveId, m]));
-  const mons = (gm.pokemon ?? []).filter((p) => p.released);
+  // 跟 normalizeBundle 用同一條規則，驗證的和寫出去的才會是同一批
+  const mons = released(gm);
 
   check('資料源可達', true, `${SOURCES.gamemaster.repo} (${SOURCES.gamemaster.license})`);
 
