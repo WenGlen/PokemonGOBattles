@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { scrollOptionIntoList } from '@/lib/scroll-list';
 import { PokemonIcon } from '@/components/Icon';
 import { zhName, type PokemonData } from '@/lib/types';
 
@@ -51,7 +52,7 @@ export default function Combo({
 
   useEffect(() => {
     if (!open) return;
-    listRef.current?.children[active]?.scrollIntoView({ block: 'nearest' });
+    scrollOptionIntoList(listRef.current, active);
   }, [active, open]);
 
   /**

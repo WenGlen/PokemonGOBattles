@@ -508,7 +508,10 @@ html:has(dialog.fb[open]) .wm { right: var(--sbw, 0px); }
 .leagues.center { justify-content: center; }
 
 /* ── 表格 ──────────────────────────────────────────── */
-.tbl-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.tbl-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+/* 外框不裁內容：裁了，工具列裡展開的選單會被剪掉，列表矮的時候根本選不到。
+   圓角改由底下會捲的 .tbl-scroll 自己裁 */
+.tbl-wrap > .tbl-scroll:last-child { border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px); }
 .tbl-bar { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding: 9px 12px; border-bottom: 1px solid var(--line); }
 .tbl-bar button {
   font: inherit; font-size: 12px; padding: 5px 12px; border-radius: 8px;

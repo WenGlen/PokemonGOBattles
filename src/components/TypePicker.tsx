@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { scrollOptionIntoList } from '@/lib/scroll-list';
 import { TypeIcon } from '@/components/Icon';
 import { ALL_TYPES } from '@/lib/analysis';
 import { TYPE_ZH } from '@/lib/typeChart';
@@ -46,7 +47,7 @@ export default function TypePicker({
   }, []);
 
   useEffect(() => {
-    if (open) listRef.current?.children[active]?.scrollIntoView({ block: 'nearest' });
+    if (open) scrollOptionIntoList(listRef.current, active);
   }, [active, open]);
 
   function pick(t: string) {

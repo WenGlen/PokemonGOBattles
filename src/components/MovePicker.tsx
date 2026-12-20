@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { scrollOptionIntoList } from '@/lib/scroll-list';
 import { BoltIcon, BurstIcon, TypeIcon } from '@/components/Icon';
 import { zhName, type MoveData } from '@/lib/types';
 
@@ -59,7 +60,7 @@ export default function MovePicker({
   }, []);
 
   useEffect(() => {
-    if (open) listRef.current?.children[active]?.scrollIntoView({ block: 'nearest' });
+    if (open) scrollOptionIntoList(listRef.current, active);
   }, [active, open]);
 
   function pick(m: MoveData | null) {
