@@ -7,6 +7,7 @@
     "data": "node scripts/fetch-data.mjs",
     "changelog:backfill": "node scripts/backfill-changelog.mjs",
     "verify": "tsc -p tsconfig.verify.json && node scripts/mark-verify-cjs.mjs && node .verify/scripts/verify-sim.js",
+    "usage": "node scripts/usage.mjs",
     "typecheck": "tsc --noEmit",
     "dev": "next dev -p 4321",
     "dev:api": "next build && npx wrangler dev",

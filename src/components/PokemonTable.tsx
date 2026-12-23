@@ -12,6 +12,7 @@ import { buildContexts, buildRows, type MonRow } from '@/lib/rows';
 import { suggestedBuild, type LeagueCp } from '@/lib/stats';
 import { effBucket, effectiveness } from '@/lib/typeChart';
 import { zhName } from '@/lib/types';
+import { track } from '@/lib/usage';
 
 type Key = 'rank' | 'zh' | 'dex' | 'atk' | 'bulk';
 
@@ -74,12 +75,14 @@ export default function PokemonTable({ data, cp, box }: { data: AppData; cp: Lea
    * 已經選了就取消，還沒選就加進去；滿了就把最早選的那隻擠掉。
    * 擠掉舊的比「請先關掉一張」好，點下去一定有反應。
    */
-  const toggle = (id: string) =>
+  const toggle = (id: string) => {
+    if (!picked.includes(id)) track('view', id, cp);
     setPicked((prev) =>
       prev.includes(id)
         ? prev.filter((x) => x !== id)
         : [...prev, id].slice(-MAX_PICKED)
     );
+  };
 
   return (
     <>

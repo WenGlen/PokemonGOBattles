@@ -15,6 +15,7 @@ import { suggestedBuild } from '../src/lib/stats';
 import { effBucket, effectiveness, MULT, TYPE_ZH } from '../src/lib/typeChart';
 import { defenseProfile } from '../src/lib/analysis';
 import { battleStats } from '../src/lib/stats';
+import { guessMoves, isCandidate, isEligible, isMega, matchup, PRESETS, sameCup, toPick, winsOf } from '../src/lib/cup';
 
 const gm = gmJson as unknown as GameMaster;
 const monById = new Map(gm.pokemon.map((p) => [p.id, p]));
@@ -206,6 +207,48 @@ console.log('\n── C. 屬性相剋的分桶 ──');
     }
   }
   t('手算實例的弱點一致', bad.length === 0, bad.length ? bad.join('；') : `${cases.length} 隻`);
+}
+
+// ── 特別盃 ──
+{
+  const holiday = PRESETS[0].rules;
+  const ok = gm.pokemon.filter((p) => isEligible(p, holiday));
+  t('特別盃：假日盃只放行六種屬性、不含超級進化',
+    ok.length > 0 && ok.every((p) => p.types.some((x) => holiday.types.includes(x)) && !isMega(p)), `${ok.length} 隻`);
+  const fight = PRESETS[1].rules;
+  const fit = gm.pokemon.filter((p) => isEligible(p, fight));
+  t('特別盃：格鬥盃要有格鬥、不能有飛行／超能力／幽靈',
+    fit.length > 0 && fit.every((p) => p.types.includes('fighting') && !p.types.some((x) => ['flying', 'psychic', 'ghost'].includes(x)))
+    && !isEligible(monById.get('medicham')!, fight), `${fit.length} 隻`);
+  t('特別盃：現成規則裡的屬性和禁用名單都查得到',
+    PRESETS.every(({ rules }) => [...rules.types, ...rules.noTypes].every((x) => TYPE_ZH[x])
+      && rules.banned.every((id) => monById.has(id))),
+    PRESETS.map((x) => `${x.name} ${gm.pokemon.filter((p) => isEligible(p, x.rules)).length} 隻`).join('、'));
+  t('特別盃：勾選順序和暗影不影響認出是哪個盃，改了屬性就不是',
+    sameCup({ ...holiday, types: [...holiday.types].reverse(), shadow: false }, holiday)
+    && !sameCup({ ...holiday, types: holiday.types.slice(1) }, holiday)
+    && PRESETS.every((a) => PRESETS.filter((b) => sameCup(a.rules, b.rules)).length === 1));
+  const banned = isEligible(monById.get('ampharos_shadow')!, { ...holiday, banned: ['ampharos'] });
+  t('特別盃：禁用本體時暗影一起禁', !banned && isEligible(monById.get('ampharos_shadow')!, holiday));
+
+  const noShadow = { ...holiday, shadow: false };
+  t('特別盃：不含暗影時只排除推薦，對手的暗影仍然算數',
+    gm.pokemon.every((p) => !(p.shadow && isCandidate(p, noShadow))) && isEligible(monById.get('ampharos_shadow')!, noShadow));
+
+  const wrong = gm.pokemon.filter((p) => {
+    const g = guessMoves(p, moveById);
+    return !p.fast.includes(g.fast) || !p.charged.includes(g.charged[0])
+      || (g.charged[1] !== null && (!p.charged.includes(g.charged[1]) || g.charged[1] === g.charged[0]));
+  });
+  t('特別盃：推估的招式都學得會而且不重複', wrong.length === 0, `${gm.pokemon.length} 隻`);
+
+  const p = monById.get('mimikyu')!;
+  const g = guessMoves(p, moveById);
+  const l = load(p, moveById.get(g.fast)!, g.charged.map((id) => moveById.get(id!)!), { ...suggestedBuild(p, 1500), strategy: 'optimal' });
+  const mirror = matchup(l, l);
+  t('特別盃：同一隻同一組招式是平手', winsOf(mirror) === 1.5, mirror.join('／'));
+  t('特別盃：模擬勝率＝贏的場數 ÷ 總場數',
+    toPick({ p, cfg: { id: p.id, shields: 1, ...g }, guessed: true }, [[600, 500, 400], [501, 900, 700]]).rate === 4.5 / 6);
 }
 
 // ── B. 對 pvpoke 排名的外部對帳 ──

@@ -4,14 +4,13 @@ import { Fragment, useMemo, useState } from 'react';
 import Combo from '@/components/Combo';
 import { PokemonIcon, TypeIcon } from '@/components/Icon';
 import MovePicker from '@/components/MovePicker';
-import { simulate } from '@/lib/battle';
-import type { AppData, SideConfig } from '@/lib/app-data';
+import type { AppData } from '@/lib/app-data';
 import { clampIv, clampLevel, fitsLeague, parseIvs, type Box, type OwnedMon } from '@/lib/collection';
+import { matchup, SHIELDS, winsOf } from '@/lib/cup';
 import { battleStats, suggestedBuild, type LeagueCp } from '@/lib/stats';
 import { zhName, type MoveData, type PokemonData } from '@/lib/types';
-
-/** 三個護盾情境都跑一次，因為同一組對位換個盾數常常就換邊 */
-const SHIELDS = [0, 1, 2] as const;
+import { track } from '@/lib/usage';
+import { ownLoadout, THREAT_POOL, useThreats, type BoxThreat } from '@/lib/use-threats';
 
 /**
  * 一隻的三圍輸入：等級與 IV。
@@ -84,7 +83,7 @@ function AddForm({ data, cp, box }: { data: AppData; cp: LeagueCp; box: Box }) {
         level={level} ivs={ivs} onLevel={setLevel} onIvs={setIvs}
         cpText={st ? `CP ${st.cp}` : ''}
       />
-      <button className="bx-go" disabled={!p} onClick={submit}>
+      <button className="bx-go" title="只存在這台裝置" disabled={!p} onClick={submit}>
         {p && box.has(p.id) ? '更新' : '加進箱子'}
       </button>
     </div>
@@ -183,96 +182,121 @@ function BoxRow({ o, p, data, cp, box, open, onToggle }: {
   );
 }
 
-/** 對手這隻 → 我箱子裡誰能贏 */
-function CounterLookup({ data, cp, owned }: {
-  data: AppData;
-  cp: LeagueCp;
-  owned: { o: OwnedMon; p: PokemonData }[];
-}) {
-  const list = data.listFor(cp);
-  const [foeId, setFoeId] = useState('');
-  const [foeCfg, setFoeCfg] = useState<SideConfig | null>(null);
+type OwnedRow = { o: OwnedMon; p: PokemonData };
 
-  function pickFoe(id: string) {
-    setFoeId(id);
-    setFoeCfg(id ? data.defaultsFor(id, cp) : null);
-  }
-
-  const foe = data.monById.get(foeId) ?? null;
-
+/** 對上某一隻時，箱子裡誰能對付：能贏的排前面 */
+function Answers({ data, cp, owned, foe }: { data: AppData; cp: LeagueCp; owned: OwnedRow[]; foe: PokemonData }) {
   const rows = useMemo(() => {
-    if (!foeCfg || !owned.length) return [];
+    const theirs = data.toLoadout(data.defaultsFor(foe.id, cp), cp, 'optimal');
+    if (!theirs) return [];
     return owned
-      .map(({ o, p }) => {
-        const runs = SHIELDS.map((sh) => {
-          // 兩邊同盾數：盾數差一個本來就會翻盤，混著比看不出是誰的功勞
-          const mine = data.toLoadout(
-            { id: o.id, fast: o.fast, charged: o.charged, shields: sh },
-            cp, 'optimal', { level: o.level, ivs: o.ivs }
-          );
-          const theirs = data.toLoadout({ ...foeCfg, shields: sh }, cp, 'optimal');
-          if (!mine || !theirs) return null;
-          const r = simulate(mine, theirs);
-          return { shields: sh, rating: r.analysis.rating.a, win: r.analysis.rating.a > 500 };
-        }).filter(Boolean) as { shields: number; rating: number; win: boolean }[];
-        const wins = runs.filter((r) => r.win).length;
-        const total = runs.reduce((n, r) => n + r.rating, 0);
-        return { o, p, runs, wins, total };
+      .flatMap(({ o, p }) => {
+        const mine = ownLoadout(data, o, cp);
+        if (!mine) return [];
+        const runs = matchup(mine, theirs);
+        return [{ o, p, runs, wins: winsOf(runs), total: runs.reduce((n, r) => n + r, 0) }];
       })
       .sort((a, b) => b.wins - a.wins || b.total - a.total);
-  }, [data, cp, foeCfg, owned]);
+  }, [data, cp, foe, owned]);
 
   return (
-    <section className="blk">
-      <h3>反制查詢</h3>
-      <p className="blk-note">
-        選一隻對手，看你箱子裡誰打得贏。三個護盾情境各跑一場，用的是<b>你自己的</b>等級、IV 與招式；
-        對手用 pvpoke 在這個聯盟的推薦招式。出招決策是簡化版，拿來篩人選用，不是判決。
-      </p>
-
+    <>
       <div className="bx-foe">
-        <div className="bx-pick">
-          <Combo list={list} value={foeId} onChange={pickFoe} />
-        </div>
-        {foe && (
-          <span className="bx-foe-ty">
-            {foe.types.map((t) => <span key={t} className="chip type"><TypeIcon type={t} size={14} label /></span>)}
-          </span>
-        )}
+        <span>對上</span>
+        <PokemonIcon key={foe.icon} icon={foe.icon} alt="" size={30} shadow={Boolean(foe.shadow)} />
+        <b>{zhName(foe)}</b>
+        {foe.types.map((t) => <span key={t} className="chip type"><TypeIcon type={t} size={14} label /></span>)}
       </div>
-
-      {!foe && <div className="tbl-empty">先選一隻對手</div>}
-      {foe && owned.length === 0 && <div className="tbl-empty">箱子裡還沒有這個聯盟進得去的寶可夢</div>}
-      {foe && owned.length > 0 && (
-        <div className="tbl-scroll">
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th className="left">我的寶可夢</th>
-                {SHIELDS.map((s) => <th key={s} className="num">{s} 盾</th>)}
-                <th className="num">贏幾種</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(({ o, p, runs, wins }) => (
-                <tr key={o.id} className={wins === 3 ? 'hot' : ''}>
-                  <td className="left nm">
-                    <PokemonIcon key={p.icon} icon={p.icon} alt="" size={24} shadow={Boolean(p.shadow)} />
-                    <span>{zhName(p)}</span>
-                    <small className="dim">Lv{o.level} {o.ivs.join('/')}</small>
+      <div className="tbl-scroll">
+        <table className="tbl">
+          <thead>
+            <tr>
+              <th className="left">我的寶可夢</th>
+              {SHIELDS.map((s) => <th key={s} className="num">{s} 盾</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ o, p, runs }) => (
+              <tr key={o.id}>
+                <td className="left nm">
+                  <PokemonIcon key={p.icon} icon={p.icon} alt="" size={28} shadow={Boolean(p.shadow)} />
+                  <span>{zhName(p)}</span>
+                </td>
+                {runs.map((r, i) => (
+                  <td key={SHIELDS[i]} className={`num ${r > 500 ? 'good2' : r < 500 ? 'bad' : ''}`} title="對位評分，滿分 1000，超過 500 是贏">
+                    {r > 500 ? '贏' : r < 500 ? '輸' : '平'}<small className="dim"> {Math.round(r)}</small>
                   </td>
-                  {runs.map((r) => (
-                    <td key={r.shields} className={`num ${r.win ? 'good' : 'bad'}`} title={`對位評分 ${r.rating}／1000`}>
-                      {r.win ? '贏' : '輸'}<small className="dim"> {r.rating}</small>
-                    </td>
-                  ))}
-                  <td className={`num ${wins === 3 ? 'good2' : wins === 0 ? 'bad' : ''}`}>{wins}／3</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+/** 列幾隻最需要擔心的 */
+const THREATS = 6;
+
+/** 補充最多點名幾隻，再多格子會塞滿字 */
+const NAMED = 2;
+
+/** 結論下面那一句：誰打得贏；都打不贏就說哪一種盾數還有機會 */
+function hint({ answers, partial }: BoxThreat): string {
+  const more = (n: number) => (n > NAMED ? '等' : '');
+  if (answers.length) return answers.slice(0, NAMED).map(zhName).join('、') + more(answers.length);
+  if (!partial.length) return '';
+  const names = partial.slice(0, NAMED).map((x) => `${zhName(x.p)} ${x.shields.join('、')}\u00a0盾`);
+  return `僅${names.join('、')}${more(partial.length)}能贏`;
+}
+
+/** 自動找出箱子最不好應付的對手 */
+function ThreatCard({ data, cp, owned }: { data: AppData; cp: LeagueCp; owned: OwnedRow[] }) {
+  const mons = useMemo(() => owned.map((x) => x.o), [owned]);
+  const threats = useThreats(data, cp, mons, THREATS);
+
+  return (
+    <section className="bx-card">
+      <h3 title={`從前 ${THREAT_POOL} 名裡挑；0、1、2 盾贏兩種以上才算打得贏`}>最需要擔心的對手</h3>
+      {threats
+        ? (
+          <ul className="bx-threats">
+            {threats.map((t) => {
+              const n = t.answers.length;
+              const note = hint(t);
+              return (
+                <li key={t.p.id}>
+                  <PokemonIcon key={t.p.icon} icon={t.p.icon} alt="" size={48} shadow={Boolean(t.p.shadow)} />
+                  <b>{zhName(t.p)}</b>
+                  <span className="bx-types">{t.p.types.map((x) => <TypeIcon key={x} type={x} size={14} label />)}</span>
+                  <span className={n ? 'bx-ok' : 'bx-none'}>{n ? `${n} 隻打得贏` : '沒有能贏的'}</span>
+                  {note && <small>{note}</small>}
+                </li>
+              );
+            })}
+          </ul>
+        )
+        : <div className="tbl-empty" role="status">計算中…</div>}
+    </section>
+  );
+}
+
+/** 自己挑一隻對手，看箱子裡誰能對付 */
+function PickFoeCard({ data, cp, owned }: { data: AppData; cp: LeagueCp; owned: OwnedRow[] }) {
+  const [id, setId] = useState('');
+  const foe = data.monById.get(id);
+
+  return (
+    <section className="bx-card">
+      <h3>自選對手</h3>
+      <div className="bx-search">
+        <Combo
+          list={data.listFor(cp)} value="" placeholder="搜尋對手（中文或英文）…"
+          onChange={(next) => { track('counter', next, cp); setId(next); }}
+        />
+      </div>
+      {foe && <Answers data={data} cp={cp} owned={owned} foe={foe} />}
     </section>
   );
 }
@@ -281,7 +305,7 @@ function CounterLookup({ data, cp, owned }: {
  * 我的箱子。
  *
  * 其他分頁算的都是「理論上最好的那個個體」，但你手上就是沒有那一隻。
- * 這一頁存你實際擁有的等級、IV 與招式，反制查詢只拿這些去跑。
+ * 這一頁存你實際擁有的等級、IV 與招式，下面的對策只拿這些去跑。
  * 資料只存在這台裝置（localStorage），不會上傳。
  */
 export default function BoxTab({ data, cp, box }: { data: AppData; cp: LeagueCp; box: Box }) {
@@ -307,51 +331,49 @@ export default function BoxTab({ data, cp, box }: { data: AppData; cp: LeagueCp;
         </div>
 
         {box.ready && rows.length === 0 && (
-          <div className="tbl-empty">
-            箱子是空的。在上面搜尋一隻、填你實際的等級與 IV，或是到寶可夢表按每一列右邊的 ＋。
-          </div>
+          <div className="tbl-empty">箱子是空的，先加一隻你有的寶可夢</div>
         )}
 
         {rows.length > 0 && (
-          <>
-            <div className="tbl-scroll">
-              <table className="tbl">
-                <thead>
-                  <tr>
-                    <th className="left">寶可夢</th>
-                    <th className="num">等級</th>
-                    <th className="num">IV</th>
-                    <th className="num">CP</th>
-                    <th className="num">攻擊</th>
-                    <th className="num">防禦</th>
-                    <th className="num">HP</th>
-                    <th className="left">招式</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map(({ o, p }) => (
-                    <Fragment key={o.id}>
-                      <BoxRow
-                        o={o} p={p} data={data} cp={cp} box={box}
-                        open={open === o.id}
-                        onToggle={() => setOpen(open === o.id ? null : o.id)}
-                      />
-                    </Fragment>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="bx-foot">
-              箱子裡 {rows.length} 隻 · 這個聯盟進得去 {usable.length} 隻
-              {usable.length < rows.length && '（超過 CP 上限的那幾隻灰掉，反制查詢不會算進去）'}
-              · 只存在這台裝置，換裝置要重建
-            </div>
-          </>
+          <div className="tbl-scroll">
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th className="left">寶可夢</th>
+                  <th className="num">等級</th>
+                  <th className="num">IV</th>
+                  <th className="num">CP</th>
+                  <th className="num">攻擊</th>
+                  <th className="num">防禦</th>
+                  <th className="num">HP</th>
+                  <th className="left">招式</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(({ o, p }) => (
+                  <Fragment key={o.id}>
+                    <BoxRow
+                      o={o} p={p} data={data} cp={cp} box={box}
+                      open={open === o.id}
+                      onToggle={() => setOpen(open === o.id ? null : o.id)}
+                    />
+                  </Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 
-      <CounterLookup data={data} cp={cp} owned={usable} />
+      {/* 換聯盟就從頭來，不要停在上個聯盟查的那一隻 */}
+      {usable.length > 0 && (
+        <Fragment key={cp}>
+          <ThreatCard data={data} cp={cp} owned={usable} />
+          <PickFoeCard data={data} cp={cp} owned={usable} />
+        </Fragment>
+      )}
+      {rows.length > 0 && !usable.length && <div className="tbl-empty">箱子裡沒有能進這個聯盟的寶可夢</div>}
     </>
   );
 }

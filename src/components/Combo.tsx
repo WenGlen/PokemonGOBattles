@@ -12,17 +12,20 @@ import { zhName, type PokemonData } from '@/lib/types';
  * @param onChange 選擇後的回呼
  * @param showPic 選到之後在輸入框裡放一張小圖。
  *   旁邊本來就有大圖的地方（設定面板）要關掉，同一隻擺兩次只是佔位置
+ * @param placeholder 還沒選時的提示字
  */
 export default function Combo({
   list,
   value,
   onChange,
   showPic = true,
+  placeholder = '搜尋寶可夢（中文或英文）…',
 }: {
   list: PokemonData[];
   value: string;
   onChange: (id: string) => void;
   showPic?: boolean;
+  placeholder?: string;
 }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -79,7 +82,7 @@ export default function Combo({
         ref={inputRef}
         type="text"
         value={open ? query : selected ? zhName(selected) : ''}
-        placeholder="搜尋寶可夢（中文或英文）…"
+        placeholder={placeholder}
         onFocus={() => { setOpen(true); setQuery(''); setActive(0); }}
         onChange={(e) => {
           // 關起來之後進來的字一律不收，而且要**直接把框寫回去**。

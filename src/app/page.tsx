@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import BoxTab from '@/components/BoxTab';
 import ChangelogView from '@/components/Changelog';
+import CupTab from '@/components/CupTab';
 import Feedback from '@/components/Feedback';
 import Logo, { ballForCp } from '@/components/Logo';
 import Simulator from '@/components/Simulator';
@@ -13,7 +14,9 @@ import TypeTab from '@/components/TypeTab';
 import { CheckIcon } from '@/components/Icon';
 import { useAppData } from '@/lib/app-data';
 import { useBox } from '@/lib/collection';
+import { readCp, writeUrl } from '@/lib/share-url';
 import { LEAGUES, type LeagueCp } from '@/lib/stats';
+import { track } from '@/lib/usage';
 import type { PokemonData } from '@/lib/types';
 
 const TABS = [
@@ -21,6 +24,7 @@ const TABS = [
   { id: 'types', label: '屬性', league: true },
   { id: 'moves', label: '招式', league: false },
   { id: 'team', label: '隊伍', league: true },
+  { id: 'cup', label: '特別盃', league: true },
   { id: 'sim', label: '對戰模擬', league: true },
   { id: 'box', label: '箱子', league: true },
 ] as const;
@@ -46,14 +50,17 @@ export default function Page() {
   // 開啟時讀網址，之後跟著上一頁／下一頁走
   useEffect(() => {
     setTab(hashTab());
+    setCp((prev) => readCp() ?? prev);
     const onHash = () => setTab(hashTab());
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
   function go(id: TabId) {
+    track('tab', id);
     setTab(id);
-    window.history.replaceState(null, '', `#${id}`);
+    // 先清掉上一頁的設定，新分頁有要記的自己會寫上去
+    writeUrl(id);
   }
 
   if (!data) {
@@ -113,6 +120,7 @@ export default function Page() {
       {tab === 'pokemon' && <PokemonTable data={data} cp={cp} box={box} />}
       {tab === 'types' && <TypeTab data={data} cp={cp} box={box} />}
       {tab === 'team' && <TeamTable data={data} cp={cp} />}
+      {tab === 'cup' && <CupTab data={data} cp={cp} />}
       {tab === 'box' && <BoxTab data={data} cp={cp} box={box} />}
 
       {log && log.entries.length > 0 && <ChangelogView log={log} owned={owned} />}
@@ -128,6 +136,7 @@ export default function Page() {
             <a href="https://pokemongo.com/news/pvp-updates2026" target="_blank" rel="noreferrer">官方 2026-06-23 公告</a>
           </span>
           <span>出招決策是 pvpoke 搜尋演算法的簡化版</span>
+          <span>會匿名統計使用次數，不記錄個人資料</span>
         </div>
         <Feedback
           tabLabel={TABS.find((t) => t.id === tab)?.label ?? ''}

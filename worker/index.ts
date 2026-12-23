@@ -1,15 +1,22 @@
+import { USAGE_KINDS, USAGE_MAX, type UsageEvent } from '../src/lib/usage-kinds';
+
 /**
- * 建議回饋的收件端點。
+ * 建議回饋（/api/feedback）與匿名使用統計（/api/usage）的收件端點。
  *
  * 這個站是純靜態的（next.config.ts 設了 output: 'export'），部署走 Workers
  * 靜態資產：Cloudflare 先拿路徑去 out/ 裡對，對得到就直接把檔案送出去，
- * 這支程式不會被叫到。只有對不到的路徑才會進來——也就是 /api/feedback。
+ * 這支程式不會被叫到。只有對不到的路徑才會進來——也就是 /api/ 底下這兩個。
  *
  * 所以加了這支之後站還是靜態站，每一頁的回應速度不受影響，
- * 只有按下「送出」那一下會真的執行伺服器端程式。
+ * 只有送出回饋、送出使用次數時會真的執行伺服器端程式。
  *
  * 寄信走 Resend，金鑰用 `wrangler secret put RESEND_API_KEY` 放，不進 repo。
  */
+
+/** D1 只用到這幾個方法 */
+interface Db {
+  prepare(sql: string): { bind(...args: unknown[]): { run(): Promise<unknown> } };
+}
 
 /** 這支用得到的綁定。專案沒裝 @cloudflare/workers-types，型別自己宣告就好 */
 interface Env {
@@ -17,6 +24,10 @@ interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
   /** 同一個 IP 的送出頻率上限，設在 wrangler.jsonc 的 ratelimits */
   FEEDBACK_RATE?: { limit(opts: { key: string }): Promise<{ success: boolean }> };
+  /** 使用統計的資料庫 */
+  DB?: Db;
+  /** 同一個 IP 送使用統計的頻率上限 */
+  USAGE_RATE?: { limit(opts: { key: string }): Promise<{ success: boolean }> };
   /** Resend 的 API key（secret） */
   RESEND_API_KEY?: string;
   /** 寄件人，要是 Resend 驗證過的網域；沒有自己的網域就用 onboarding@resend.dev */
@@ -139,10 +150,75 @@ async function handleFeedback(request: Request, env: Env): Promise<Response> {
   return json({ ok: true });
 }
 
+/** 使用統計整包的長度上限。40 筆對戰組合大約 3KB */
+const USAGE_BODY = 6 * 1024;
+
+/** 不分聯盟是 0，其餘是三個聯盟的 CP 上限 */
+const USAGE_CP = [0, 1500, 2500, 10000];
+
+/** 寶可夢 id、分頁 id，或兩隻寶可夢的組合 */
+const USAGE_ITEM = /^[a-z0-9_]{1,60}(\|[a-z0-9_]{1,60})?$/;
+
+/** 從外面收到的東西是不是一筆合格的紀錄 */
+function isUsage(x: unknown): x is UsageEvent {
+  return Array.isArray(x) && x.length === 3
+    && (USAGE_KINDS as readonly unknown[]).includes(x[0])
+    && USAGE_CP.includes(x[1])
+    && typeof x[2] === 'string' && USAGE_ITEM.test(x[2])
+    && (x[0] === 'pair') === x[2].includes('|');
+}
+
+/**
+ * 收一批匿名使用次數，加進當天的總數。
+ *
+ * 只存「哪一天、什麼項目、幾次」。IP 只拿來限制頻率，不寫進資料庫。
+ */
+async function handleUsage(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'POST') return json({ ok: false }, 405);
+  // 擋別的網站拿這個端點來灌。擋不住存心偽造的程式，那靠頻率上限
+  if (request.headers.get('origin') !== new URL(request.url).origin) return json({ ok: false }, 403);
+  if (env.USAGE_RATE) {
+    const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
+    if (!(await env.USAGE_RATE.limit({ key: ip })).success) return json({ ok: false }, 429);
+  }
+
+  const raw = await request.text();
+  if (raw.length > USAGE_BODY) return json({ ok: false }, 413);
+  let input: unknown;
+  try {
+    input = JSON.parse(raw);
+  } catch {
+    return json({ ok: false }, 400);
+  }
+  if (!Array.isArray(input) || input.length > USAGE_MAX) return json({ ok: false }, 400);
+
+  // 同一批裡重複的只算一次
+  const rows = [...new Set(input.filter(isUsage).map((e) => JSON.stringify(e)))].map((s) => JSON.parse(s));
+  if (!rows.length) return json({ ok: false }, 400);
+  if (!env.DB) return json({ ok: false }, 500);
+
+  // 日期照台灣時間，不然早上八點前的都會算到前一天
+  const day = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+  try {
+    // 整批當成一個 JSON 參數，一次寫完。where true 是 SQLite 的規定，少了會跟 on conflict 混淆
+    await env.DB.prepare(
+      `insert into usage (day, kind, cp, item, n)
+       select ?1, json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]'), 1
+       from json_each(?2) where true
+       on conflict (day, kind, cp, item) do update set n = n + 1`
+    ).bind(day, JSON.stringify(rows)).run();
+  } catch (e) {
+    console.error('usage 寫入失敗', e);
+    return json({ ok: false }, 500);
+  }
+  return json({ ok: true });
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url);
     if (pathname === '/api/feedback') return handleFeedback(request, env);
+    if (pathname === '/api/usage') return handleUsage(request, env);
     // 其他都不干這支的事，交回靜態資產（含 not_found_handling 的 404 頁）
     return env.ASSETS.fetch(request);
   },

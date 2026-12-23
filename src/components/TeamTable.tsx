@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useMemo, useState } from 'react';
+import ShareLink, { StaleNote } from '@/components/ShareLink';
 import SidePanel from '@/components/SidePanel';
 import { CaretIcon, PokemonIcon, TypeIcon } from '@/components/Icon';
 import MoveNums from '@/components/MoveNums';
@@ -9,12 +10,17 @@ import {
   type MoveExposure, type Threat,
 } from '@/lib/analysis';
 import type { AppData, SideConfig } from '@/lib/app-data';
+import { encodeSide, readParam, readSides, writeUrl } from '@/lib/share-url';
 import type { LeagueCp } from '@/lib/stats';
 import { effClass, TYPE_ZH } from '@/lib/typeChart';
 import { zhName, type Loadout, type PokemonData } from '@/lib/types';
+import { track } from '@/lib/usage';
 
 /** 放進去的是誰的隊伍。同一份計算，但好壞相反。 */
 type Side = 'mine' | 'foe';
+
+/** 主流範圍可以選的名次數 */
+const META_N = [30, 50, 100];
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 
@@ -298,22 +304,36 @@ function ThreatList({ threats, team, side }: { threats: Threat[]; team: PokemonD
  * 所以用一個切換把字與顏色翻面，不用自己在腦袋裡轉。
  */
 export default function TeamTable({ data, cp }: { data: AppData; cp: LeagueCp }) {
-  const [side, setSide] = useState<Side>('mine');
-  const [team, setTeam] = useState<SideConfig[]>([]);
-  const [metaN, setMetaN] = useState(50);
-  const [otherShields, setOtherShields] = useState(1);
+  const [side, setSide] = useState<Side>(() => (readParam('side') === 'foe' ? 'foe' : 'mine'));
+  // 第一次進來照網址，沒帶就放這個聯盟的前三名
+  const [init] = useState(() =>
+    readSides(['t1', 't2', 't3'], data.listFor(cp).slice(0, 3).map((p) => p.id), data, cp)
+  );
+  const [team, setTeam] = useState<SideConfig[]>(init.sides);
+  const [stale, setStale] = useState(init.stale);
+  const [metaN, setMetaN] = useState(() => META_N.find((n) => String(n) === readParam('top')) ?? 50);
+  const [otherShields, setOtherShields] = useState(
+    () => [0, 1, 2].find((n) => String(n) === readParam('os')) ?? 1
+  );
 
   const c = COPY[side];
-  const list = data.listFor(cp);
 
-  // 預設放這個聯盟的前三名；換聯盟時重算推薦招式但保留選的是誰
+  // 換聯盟時重算推薦招式，但保留選的是誰、帶幾個盾
+  const [builtFor, setBuiltFor] = useState(cp);
+  if (builtFor !== cp) {
+    setBuiltFor(cp);
+    setTeam(team.map((x) => ({ ...data.defaultsFor(x.id, cp), shields: x.shields })));
+    setStale(false);
+  }
+
+  // 設定一改網址就跟著改，複製網址列、重新整理都是同一隊
   useEffect(() => {
-    if (list.length < 3) return;
-    setTeam((prev) => {
-      const ids = prev.length === 3 ? prev.map((x) => x.id) : [list[0].id, list[1].id, list[2].id];
-      return ids.map((id, i) => ({ ...data.defaultsFor(id, cp), shields: prev[i]?.shields ?? 1 }));
+    writeUrl('team', {
+      cp: String(cp),
+      t1: encodeSide(team[0]), t2: encodeSide(team[1]), t3: encodeSide(team[2]),
+      side, top: String(metaN), os: String(otherShields),
     });
-  }, [data, cp, list]);
+  }, [cp, team, side, metaN, otherShields]);
 
   const mons = useMemo(
     () => team.map((x) => data.monById.get(x.id)).filter(Boolean) as PokemonData[],
@@ -351,8 +371,6 @@ export default function TeamTable({ data, cp }: { data: AppData; cp: LeagueCp })
     [loadouts, others]
   );
 
-  if (team.length < 3) return null;
-
   const all3 = threats.filter((t) => t.beats === 3).length;
   const two = threats.filter((t) => t.beats === 2).length;
   const worstType = [...pressure].sort((a, b) => b.weak * 10 + b.encounter - (a.weak * 10 + a.encounter))[0];
@@ -365,6 +383,8 @@ export default function TeamTable({ data, cp }: { data: AppData; cp: LeagueCp })
         ))}
       </div>
 
+      {stale && <StaleNote />}
+
       <div className="sides three">
         {team.map((cfg, i) => (
           <SidePanel
@@ -375,14 +395,17 @@ export default function TeamTable({ data, cp }: { data: AppData; cp: LeagueCp })
             cfg={cfg}
             data={data}
             cp={cp}
-            set={(next) => setTeam((t) => t.map((x, j) => (j === i ? next : x)))}
+            set={(next) => {
+              if (next.id !== cfg.id) track('team', next.id, cp);
+              setTeam((t) => t.map((x, j) => (j === i ? next : x)));
+            }}
           />
         ))}
       </div>
 
       <div className="leagues sub">
         <span className="hint">主流範圍</span>
-        {[30, 50, 100].map((n) => (
+        {META_N.map((n) => (
           <button key={n} aria-pressed={metaN === n} onClick={() => setMetaN(n)}>前 {n} 名</button>
         ))}
         <span className="hint" style={{ marginLeft: 10 }}>{side === 'mine' ? '對手護盾' : '我方護盾'}</span>
@@ -396,6 +419,7 @@ export default function TeamTable({ data, cp }: { data: AppData; cp: LeagueCp })
         <span className="sub">
           {c.pressureLead} {worstType ? TYPE_ZH[worstType.type] : '—'}
         </span>
+        <ShareLink from="team" />
       </div>
 
       {/* 屬性盤點與對位掃描講的是同一件事的兩面，放一起比對 */}

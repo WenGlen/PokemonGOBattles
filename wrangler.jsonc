@@ -3,7 +3,7 @@
   //
   // 這個專案基本上是純靜態站（next.config.ts 設了 output: 'export'）。
   // "assets" 把 out/ 當網站內容送出去；"main" 那支 Worker 只有在路徑
-  // 對不到 out/ 裡任何檔案時才會被叫到，也就是只服務 /api/feedback。
+  // 對不到 out/ 裡任何檔案時才會被叫到，也就是只服務 /api/ 底下的收件端點。
   // 一般頁面不會經過它，所以加了收件端點之後站還是靜態站。
   //
   // 為什麼需要這個檔：Cloudflare 現在從 Git 建專案走的是 Workers Builds，
@@ -39,6 +39,22 @@
       "name": "FEEDBACK_RATE",
       "namespace_id": "1001",
       "simple": { "limit": 5, "period": 60 }
+    },
+    {
+      // 使用統計停手 5 秒送一批，正常操作一分鐘不會超過十幾次
+      "name": "USAGE_RATE",
+      "namespace_id": "1002",
+      "simple": { "limit": 20, "period": 60 }
+    }
+  ],
+  // 匿名使用統計（每天的總次數）。看結果用 `npm run usage`。
+  // 改資料表要先跑 `npx wrangler d1 migrations apply pokemongobattles --remote` 再推，部署不會自動套
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "pokemongobattles",
+      "database_id": "69f1e1fc-b2d8-4f7d-ad6a-575b9a82061b",
+      "migrations_dir": "migrations"
     }
   ]
 }

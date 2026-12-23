@@ -141,6 +141,25 @@ export function CheckIcon({ size = 13 }: { size?: number }) {
 }
 
 /**
+ * 鎖鏈（連結）。
+ * @param size 邊長 px
+ */
+export function LinkIcon({ size = 13 }: { size?: number }) {
+  return (
+    <svg className="mk" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M10 14a5 5 0 0 0 7.1 0l3-3A5 5 0 0 0 13 3.9l-1.2 1.2M14 10a5 5 0 0 0-7.1 0l-3 3A5 5 0 0 0 11 20.1l1.2-1.2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/**
  * 信封（寄信）。
  * @param size 邊長 px
  */

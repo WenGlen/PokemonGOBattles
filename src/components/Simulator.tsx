@@ -1,33 +1,68 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import ShareLink, { StaleNote } from '@/components/ShareLink';
 import SidePanel from '@/components/SidePanel';
 import TimelineView from '@/components/Timeline';
 import { simulate } from '@/lib/battle';
 import type { AppData, SideConfig } from '@/lib/app-data';
+import { encodeSide, readParam, readSides, writeUrl } from '@/lib/share-url';
 import { battleStats, type LeagueCp } from '@/lib/stats';
 import { zhName } from '@/lib/types';
+import { track } from '@/lib/usage';
 
 /** 兩隻對位的逐回合模擬 */
 export default function Simulator({ data, cp }: { data: AppData; cp: LeagueCp }) {
-  const [strategy, setStrategy] = useState<'optimal' | 'energy'>('optimal');
-  const [a, setA] = useState<SideConfig | null>(null);
-  const [b, setB] = useState<SideConfig | null>(null);
+  const [strategy, setStrategy] = useState<'optimal' | 'energy'>(
+    () => (readParam('s') === 'energy' ? 'energy' : 'optimal')
+  );
+  // 第一次進來照網址，沒帶就用這個聯盟的前兩名
+  const [init] = useState(() =>
+    readSides(['a', 'b'], data.listFor(cp).slice(0, 2).map((p) => p.id), data, cp)
+  );
+  const [a, setA] = useState<SideConfig>(init.sides[0]);
+  const [b, setB] = useState<SideConfig>(init.sides[1]);
+  const [stale, setStale] = useState(init.stale);
 
-  const list = data.listFor(cp);
+  // 換聯盟時保留選的是誰，重算推薦招式
+  const [builtFor, setBuiltFor] = useState(cp);
+  if (builtFor !== cp) {
+    setBuiltFor(cp);
+    setA(data.defaultsFor(a.id, cp));
+    setB(data.defaultsFor(b.id, cp));
+    setStale(false);
+  }
 
-  // 第一次進來給一組預設對位；換聯盟時重算推薦招式
+  // 設定一改網址就跟著改，複製網址列、重新整理都是同一場
   useEffect(() => {
-    if (list.length < 2) return;
-    setA((prev) => data.defaultsFor(prev?.id ?? list[0].id, cp));
-    setB((prev) => data.defaultsFor(prev?.id ?? list[1].id, cp));
-  }, [data, cp, list]);
+    writeUrl('sim', {
+      cp: String(cp), a: encodeSide(a), b: encodeSide(b),
+      ...(strategy === 'energy' ? { s: strategy } : {}),
+    });
+  }, [cp, a, b, strategy]);
 
-  const la = a ? data.toLoadout(a, cp, strategy) : null;
-  const lb = b ? data.toLoadout(b, cp, strategy) : null;
+  /** 哪幾邊是使用者自己選的。預設值和連結帶進來的不算進統計 */
+  const [chosen, setChosen] = useState([false, false]);
+
+  function pick(i: 0 | 1, c: SideConfig) {
+    if (c.id !== (i === 0 ? a : b).id) {
+      track('sim', c.id, cp);
+      setChosen((x) => x.map((v, j) => v || j === i));
+    }
+    (i === 0 ? setA : setB)(c);
+  }
+
+  // 兩邊都選好、停下來看結果才算一組，挑選途中經過的不算；不分誰是我方
+  const pair = chosen.every(Boolean) ? [a.id, b.id].sort().join('|') : null;
+  useEffect(() => {
+    if (!pair) return;
+    const t = setTimeout(() => track('pair', pair, cp), 3000);
+    return () => clearTimeout(t);
+  }, [pair, cp]);
+
+  const la = data.toLoadout(a, cp, strategy);
+  const lb = data.toLoadout(b, cp, strategy);
   const result = useMemo(() => (la && lb ? simulate(la, lb) : null), [la, lb]);
-
-  if (!a || !b) return null;
 
   return (
     // 收窄並置中：下面的逐回合明細自己會捲，整排撐滿的話整頁就捲不動
@@ -38,9 +73,11 @@ export default function Simulator({ data, cp }: { data: AppData; cp: LeagueCp })
         ))}
       </div>
 
+      {stale && <StaleNote />}
+
       <div className="sides">
-        <SidePanel title="我方" cls="you" cfg={a} set={setA} data={data} cp={cp} />
-        <SidePanel title="對手" cls="foe" cfg={b} set={setB} data={data} cp={cp} />
+        <SidePanel title="我方" cls="you" cfg={a} set={(c) => pick(0, c)} data={data} cp={cp} />
+        <SidePanel title="對手" cls="foe" cfg={b} set={(c) => pick(1, c)} data={data} cp={cp} />
       </div>
 
       {result && la && lb && (
@@ -52,7 +89,8 @@ export default function Simulator({ data, cp }: { data: AppData; cp: LeagueCp })
             <span className="sub">
               第 {result.endTurn} 回合結束（{((result.endTurn * 500) / 1000).toFixed(1)} 秒）· 我方剩 {result.analysis.hpLeft.a}／{battleStats(la.pokemon.stats, la.ivs, la.level, la.shadow).hp} HP · 對手剩 {result.analysis.hpLeft.b}／{battleStats(lb.pokemon.stats, lb.ivs, lb.level, lb.shadow).hp} HP
             </span>
-            <span className="sub" style={{ marginLeft: 'auto' }}>評分 {result.analysis.rating.a}／1000</span>
+            <span className="sub rate">評分 {result.analysis.rating.a}／1000</span>
+            <ShareLink from="sim" />
           </div>
 
           <div className="cards">

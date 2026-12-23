@@ -153,7 +153,7 @@ header.top .meta b.bad { color: var(--foe); }
   box-shadow: 0 12px 32px rgba(90, 76, 48, .18);
 }
 /* 選單自己要長得一樣，不能靠外面剛好有 .field 或 .tbl-bar 的規則幫它上色——
-   反制查詢那個不在任何一個裡面，就變成瀏覽器預設的白底 */
+   箱子查對手那個不在任何一個裡面，就變成瀏覽器預設的白底 */
 .combo input {
   width: 100%; font: inherit; font-size: 13px; padding: 7px 9px;
   background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px;
@@ -190,6 +190,16 @@ header.top .meta b.bad { color: var(--foe); }
 .verdict .big.win { color: var(--good); }
 .verdict .big.lose { color: var(--foe); }
 .verdict .sub { color: var(--muted); font-size: 13px; }
+.verdict .rate { margin-left: auto; }
+.share-btn {
+  display: inline-flex; align-items: center; gap: 6px; margin-left: auto;
+  background: var(--surface-solid); border: 1px solid var(--line); border-radius: 8px;
+  padding: 6px 12px; font-size: 13px; cursor: pointer; transition: .12s;
+}
+/* 評分已經靠右了，按鈕跟在它後面；兩個都 auto 會把空白對半分 */
+.verdict .rate + .share-btn { margin-left: 0; }
+.share-btn:hover { border-color: var(--accent); }
+.share-stale { margin: 0 0 14px; text-align: center; color: var(--warn); font-size: 13px; }
 
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 16px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 11px 13px; }
@@ -368,7 +378,8 @@ html:has(dialog.fb[open]) .wm { right: var(--sbw, 0px); }
   .act { flex-wrap: wrap; gap: 5px; }
   .tl .head { flex-direction: column; align-items: flex-start; gap: 2px; }
   .verdict { gap: 8px; }
-  .verdict .sub:last-child { margin-left: 0 !important; }
+  .verdict .rate { margin-left: 0; }
+  .verdict .rate + .share-btn { margin-left: auto; }
 }
 
 /* ── 資料變動日誌 ───────────────────────────────────── */
@@ -689,7 +700,6 @@ html:has(dialog.fb[open]) .wm { right: var(--sbw, 0px); }
   .blk-row > .blk > .tbl-scroll.fill { flex: 1 1 0; min-height: 0; max-height: none; }
 }
 .blk h3 { margin: 0 0 8px; font-size: 14px; }
-/* 隊伍那幾塊的說明都拿掉了，箱子的反制查詢還留著一段 */
 .blk-note { margin: 0 0 9px; font-size: 11.5px; color: var(--muted); line-height: 1.65; }
 .blk-note b { color: var(--text); }
 /* 標題與那張表的開關同一排，而且不換行——開關掉到下一排就看不出它管誰 */
@@ -725,10 +735,10 @@ html:has(dialog.fb[open]) .wm { right: var(--sbw, 0px); }
   .navbar { flex-direction: column; align-items: stretch; gap: 8px; }
   .navbar .leagues { order: 1; margin-left: auto; margin-bottom: 0; }
   .navbar .tabs { order: 2; }
-  /* 六個分頁排成三欄兩列，每一顆一樣寬、整排撐滿。
+  /* 七個分頁排成四欄兩列，每一顆一樣寬。
      用 flex: 1 會讓最後一排落單的那一顆自己撐滿一整排，看起來像另一種東西 */
-  .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .tabs button { padding: 7px 8px; font-size: 12.5px; white-space: nowrap; }
+  .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tabs button { padding: 7px 4px; font-size: 12.5px; white-space: nowrap; }
   /* 手機上一列只放得下排名、名字、屬性與兩個數字，招式讓位 */
   .tbl .mv-col { display: none; }
   /* 搜尋框自己占第一行，第二行才是屬性、只看上榜的、擅長抵抗。
@@ -927,11 +937,26 @@ html:has(dialog.fb[open]) .wm { right: var(--sbw, 0px); }
 
 /* 超過 CP 上限的那幾隻：留著看得到，但一眼要看得出這個聯盟用不了 */
 .tbl tbody tr.quiet { opacity: .45; }
-.bx-foot { padding: 9px 12px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--muted); line-height: 1.6; }
 
-.bx-foe { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
-.bx-foe .bx-pick { flex: 0 1 280px; }
-.bx-foe-ty { display: flex; gap: 5px; }
+/* 最需要擔心的對手、自選對手 */
+.bx-card { margin-top: 16px; padding: 13px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.bx-card h3 { margin: 0 0 10px; font-size: 14px; }
+.bx-search { max-width: 320px; }
+.bx-threats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.bx-threats li {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; text-align: center;
+  padding: 10px 6px 12px; background: var(--surface-solid); border: 1px solid var(--line); border-radius: 8px;
+}
+.bx-threats b { font-size: 13px; line-height: 1.35; }
+.bx-types { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 7px; font-size: 11.5px; color: var(--muted); }
+.bx-ok, .bx-none { margin-top: 5px; font-size: 12.5px; font-weight: 600; color: var(--good); }
+.bx-none { color: var(--foe); }
+/* 只在空格和頓號斷行，不要把「2 盾能贏」拆開 */
+.bx-threats small { font-size: 11.5px; line-height: 1.45; color: var(--muted); word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
+.bx-foe { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin: 16px 0 8px; }
+.bx-foe > span:first-child { color: var(--muted); font-size: 13px; }
+.bx-card .tbl-scroll { border: 1px solid var(--line); border-radius: 8px; }
+.bx-card .tbl tbody tr:last-child td { border-bottom: 0; }
 
 /* 列表右邊的「加進箱子」 */
 .bx-btn {
@@ -948,7 +973,8 @@ html:has(dialog.fb[open]) .wm { right: var(--sbw, 0px); }
 
 @media (max-width: 720px) {
   .bx-pick { flex-basis: 100%; }
-  .bx-foe .bx-pick { flex-basis: 100%; }
+  .bx-search { max-width: none; }
+  .bx-threats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bx-edit .field, .bx-edit .field.two { flex-basis: 100%; }
   .mp-pair { flex-wrap: wrap; }
   .mp-pair > .mp { flex-basis: 100%; }
@@ -1241,4 +1267,70 @@ html:has(dialog.fb[open]) .wm { right: var(--sbw, 0px); }
   .tg-col[data-b='-1'] { grid-area: 2 / 2; }
   .tg-col[data-b='0'] { grid-area: 3 / 1 / 4 / 3; }
   .tg-col[data-b='0'] .tg-cells { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 14px; }
+}
+
+/* ── 特別盃 ────────────────────────────────────────── */
+.cup-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 13px 14px; margin-bottom: 14px; }
+/* 盃一多，手機一排放不下，讓按鈕自己換行 */
+.cup-card .blk-tools { flex-wrap: wrap; justify-content: flex-end; }
+.cup-card h3 { margin: 0; font-size: 14px; }
+.cup-card .blk-tools button:disabled { opacity: .45; cursor: default; }
+/* 十八顆開關一樣寬，剛好排成兩列九顆；窄螢幕三列六顆會切字，改成能放幾顆算幾顆 */
+.cup-types { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
+@media (max-width: 860px) { .cup-types { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); } }
+.cup-types button, .cup-out {
+  font: inherit; font-size: 12.5px; padding: 5px 8px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--muted);
+}
+.cup-types button:hover, .cup-out:hover { border-color: var(--accent); }
+.cup-types button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.cup-ban { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+/* 兩排的標籤一樣寬，後面的選單才會對齊 */
+.cup-label { font-size: 11.5px; color: var(--muted); }
+.cup-ban > .cup-label { min-width: 3em; }
+p.cup-label { margin: 0 0 7px; }
+.cup-pick { flex: 0 1 300px; max-width: 300px; min-width: 0; }
+.cup-out { display: inline-flex; align-items: center; gap: 4px; color: var(--text); }
+.cup-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; margin-top: 14px; }
+.cup-opts { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.cup-opts label { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer; }
+.cup-opts input { accent-color: var(--accent); margin: 0; }
+.cup-count { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+.cup-count b { color: var(--text); }
+.cup-count b.cup-warn, .cup-warn { color: var(--warn); }
+.cup-n { margin-left: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.cup-foes { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; }
+.cup-foes > li { border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); padding: 4px 8px; min-width: 0; }
+/* 淡掉的只有內容，不能淡整列：底下展開的選單會跟著變透明 */
+.cup-foes > li.off .pic, .cup-foes > li.off b, .cup-foes > li.off .cup-mv { opacity: .5; }
+.cup-foe { display: flex; align-items: center; gap: 6px; }
+.cup-foe-main {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; padding: 3px 0;
+  background: none; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.cup-foe-txt { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.cup-foe-txt b { font-size: 13.5px; font-weight: 600; }
+.cup-foe-txt b .mk { display: inline-block; color: var(--accent); }
+.cup-foe-txt > span { display: flex; flex-wrap: wrap; gap: 1px 9px; font-size: 11.5px; color: var(--muted); }
+.cup-foe-txt small { font-size: 11px; color: var(--muted); }
+.cup-foe-txt small.cup-warn { color: var(--warn); }
+.cup-mv { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.cup-foes .bx-edit .field, .cup-foes .bx-edit .field.two { flex-basis: 100%; }
+
+/* 重算中先淡一點，看得出來這是上一份 */
+.cup-stale { opacity: .55; transition: opacity .15s .15s; }
+.cup-detail { display: grid; gap: 6px; }
+.cup-detail .mv-line + .mv-line { margin-top: 0; }
+.cup-vs { flex: none; width: 13em; color: var(--muted); }
+.cup-r { width: 7em; font-variant-numeric: tabular-nums; }
+.cup-r.win { color: var(--good); }
+.cup-r.lose { color: var(--foe); }
+
+@media (max-width: 720px) {
+  .cup-foes { grid-template-columns: minmax(0, 1fr); }
+  .cup-pick { flex: 1 1 200px; max-width: none; }
+  /* 表格會左右捲，展開的明細固定在看得到的寬度裡，不用捲到右邊才讀得完 */
+  .cup-detail { position: sticky; left: 8px; width: calc(100vw - 100px); }
+  .cup-vs { width: 100%; }
 }
