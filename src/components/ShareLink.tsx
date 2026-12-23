@@ -12,7 +12,7 @@ import { track } from '@/lib/usage';
  *
  * @param from 在哪個分頁，使用統計用
  */
-export default function ShareLink({ from }: { from: 'sim' | 'team' }) {
+export default function ShareLink({ from }: { from: 'sim' | 'team' | 'cup' }) {
   const [state, setState] = useState<'idle' | 'done' | 'fail'>('idle');
 
   useEffect(() => {

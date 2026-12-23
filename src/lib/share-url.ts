@@ -73,6 +73,45 @@ export function readSides(
   return { sides, stale };
 }
 
+/* ── 特別盃 ────────────────────────────────────────── */
+
+/** 還沒檢查過的特別盃設定，欄位跟存在這台裝置的一樣 */
+export interface CupLink {
+  rules: { types: string[]; noTypes: string[]; banned: string[]; mega: boolean; shadow: boolean };
+  foes: SideConfig[];
+}
+
+/**
+ * 特別盃的規則與遭遇名單轉成網址參數。跟預設一樣的就不寫，連結才不會太長。
+ *
+ * t 至少包含、n 不能有、x 禁用、m 可超級進化、s=0 不含暗影、f 遭遇名單。
+ * 隊伍不用寫：同樣的規則和名單算出來就是同一隊。
+ */
+export function encodeCup({ rules: r, foes }: CupLink): Record<string, string> {
+  const q: Record<string, string> = {};
+  if (r.types.length) q.t = r.types.join('.');
+  if (r.noTypes.length) q.n = r.noTypes.join('.');
+  if (r.banned.length) q.x = r.banned.join('.');
+  if (r.mega) q.m = '1';
+  if (!r.shadow) q.s = '0';
+  if (foes.length) q.f = foes.map((c) => [c.id, c.fast, c.charged[0], c.charged[1] ?? NONE].join('.')).join('-');
+  return q;
+}
+
+/** 從網址讀特別盃設定，沒帶就回 null */
+export function readCup(q: URLSearchParams = query()): CupLink | null {
+  if (!['t', 'n', 'x', 'm', 's', 'f'].some((k) => q.has(k))) return null;
+  const list = (k: string, sep = '.') => (q.get(k) ?? '').split(sep).filter(Boolean);
+  const foes = new Map(list('f', '-').map((raw) => {
+    const [id, fast = '', c1 = '', c2 = NONE] = raw.split('.');
+    return [id, { id, fast, charged: [c1, c2 === NONE ? null : c2], shields: 1 } as SideConfig];
+  }));
+  return {
+    rules: { types: list('t'), noTypes: list('n'), banned: list('x'), mega: q.get('m') === '1', shadow: q.get('s') !== '0' },
+    foes: [...foes.values()],
+  };
+}
+
 /**
  * 用目前的設定換掉網址，不留上一頁紀錄。
  * @param tab 分頁 id

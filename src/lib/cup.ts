@@ -191,3 +191,65 @@ export function toPick(c: Pick<CupPick, 'p' | 'cfg' | 'guessed'>, vs: Ratings[])
 
 /** 勝率高的在前，同勝率看平均評分 */
 export const byRate = (a: CupPick, b: CupPick): number => b.rate - a.rate || b.avg - a.avg;
+
+/* ── 隊伍 ──────────────────────────────────────────── */
+
+/** 三場贏兩場以上才算打得贏 */
+export const beats = (rs: Ratings): boolean => winsOf(rs) >= 2;
+
+/** 排隊伍時，總排名取前幾隻、對每個對手再各取前幾隻 */
+const TEAM_TOP = 30;
+const TEAM_PER_FOE = 4;
+
+/**
+ * 從推薦裡挑互補的三隻。
+ *
+ * 只取勝率前三名的話，三隻常常怕同一個對手。這裡看的是整隊：
+ * 1. 每個對手派最會打牠的那隻上，加起來贏最多場
+ * 2. 一樣多就看第二會打的，主力倒了還有人能接
+ * 3. 再一樣就看三隻的平均評分
+ *
+ * 同一種（圖鑑編號相同）不重複；超級進化最多一隻。
+ *
+ * @param picks 已照勝率排好的推薦
+ * @returns 三隻，照勝率排；湊不出來就 null
+ */
+export function pickTeam(picks: CupPick[]): CupPick[] | null {
+  if (!picks.length) return null;
+  const pool = new Set(picks.slice(0, TEAM_TOP));
+  picks[0].vs.forEach((_, j) => {
+    const strength = (x: CupPick) => winsOf(x.vs[j]) * 10000 + x.vs[j][0] + x.vs[j][1] + x.vs[j][2];
+    picks.map((x) => ({ x, v: strength(x) }))
+      .sort((a, b) => b.v - a.v)
+      .slice(0, TEAM_PER_FOE)
+      .forEach(({ x }) => pool.add(x));
+  });
+
+  const list = [...pool].sort(byRate);
+  const wins = list.map((x) => x.vs.map(winsOf));
+  const mega = list.map((x) => isMega(x.p));
+  const clash = (a: number, b: number) => list[a].p.dex === list[b].p.dex || (mega[a] && mega[b]);
+
+  let best: [number, number, number] | null = null;
+  let top = -Infinity;
+  for (let a = 0; a < list.length; a++) {
+    for (let b = a + 1; b < list.length; b++) {
+      if (clash(a, b)) continue;
+      for (let c = b + 1; c < list.length; c++) {
+        if (clash(a, c) || clash(b, c)) continue;
+        let first = 0;
+        let second = 0;
+        for (let j = 0; j < wins[a].length; j++) {
+          const x = wins[a][j], y = wins[b][j], z = wins[c][j];
+          const hi = Math.max(x, y, z);
+          first += hi;
+          second += x + y + z - hi - Math.min(x, y, z);
+        }
+        // 評分加總最多 3000，乘 10000 才不會蓋過前兩項；second 最多 36，再乘 100
+        const score = (first * 100 + second) * 10000 + list[a].avg + list[b].avg + list[c].avg;
+        if (score > top) { top = score; best = [a, b, c]; }
+      }
+    }
+  }
+  return best && best.map((i) => list[i]);
+}

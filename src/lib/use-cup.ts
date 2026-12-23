@@ -1,12 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ALL_TYPES } from './analysis';
 import type { AppData, SideConfig } from './app-data';
 import {
   byRate, cupDefaults, matchup, NO_RULES, toPick,
   type CupPick, type CupRules, type Ratings,
 } from './cup';
+import { encodeCup, readCup } from './share-url';
 import type { LeagueCp } from './stats';
 import type { Loadout, PokemonData } from './types';
 
@@ -33,6 +34,20 @@ function saneFoe(x: unknown): SideConfig | null {
   return { id: o.id, fast: o.fast, charged: [String(o.charged[0] ?? ''), o.charged[1] ? String(o.charged[1]) : null], shields: 1 };
 }
 
+/** 規則不管從哪裡讀來都過這一關 */
+function saneRules(x: unknown): CupRules {
+  const o = (x ?? {}) as Partial<Record<keyof CupRules, unknown>>;
+  const types = strings(o.types).filter((t) => ALL_TYPES.includes(t));
+  return {
+    types,
+    noTypes: strings(o.noTypes).filter((t) => ALL_TYPES.includes(t) && !types.includes(t)),
+    banned: strings(o.banned),
+    mega: o.mega === true,
+    // 舊存檔沒有這個欄位，當成有打勾
+    shadow: o.shadow !== false,
+  };
+}
+
 function read(): Saved {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {};
@@ -40,45 +55,87 @@ function read(): Saved {
     for (const [cp, list] of Object.entries(raw.foes ?? {})) {
       if (Array.isArray(list)) foes[cp] = (list.map(saneFoe).filter(Boolean) as SideConfig[]).slice(0, MAX_FOES);
     }
-    const types = strings(raw.rules?.types).filter((t) => ALL_TYPES.includes(t));
-    return {
-      rules: {
-        types,
-        noTypes: strings(raw.rules?.noTypes).filter((t) => ALL_TYPES.includes(t) && !types.includes(t)),
-        banned: strings(raw.rules?.banned),
-        mega: raw.rules?.mega === true,
-        // 舊存檔沒有這個欄位，當成有打勾
-        shadow: raw.rules?.shadow !== false,
-      },
-      foes,
-    };
+    return { rules: saneRules(raw.rules), foes };
   } catch {
     // 無痕視窗、關掉網站資料、JSON 壞掉——都當成第一次來
     return { rules: NO_RULES, foes: {} };
   }
 }
 
+function write(next: Saved) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(next));
+  } catch {
+    // 存不進去就只有這次有效，畫面照樣能用
+  }
+}
+
+/* ── 從連結打開 ────────────────────────────────────── */
+
+/**
+ * 正在看的連結內容。跟自己存的分開放，點開別人的連結才不會蓋掉自己的名單。
+ * 放在元件外面，切去別的分頁再回來還在；重新整理則由網址帶回來。
+ */
+let visiting: Saved | null = null;
+
+const link = (s: Saved, cp: LeagueCp) => JSON.stringify(encodeCup({ rules: s.rules, foes: s.foes[cp] ?? NO_FOES }));
+
+/** 一打開要顯示哪一份：連結的，還是自己存的 */
+function start(cp: LeagueCp): { saved: Saved; shared: boolean } {
+  const own = read();
+  const raw = readCup();
+  if (!raw) return { saved: visiting ?? own, shared: visiting !== null };
+
+  const linked: Saved = { rules: saneRules(raw.rules), foes: { [cp]: raw.foes.slice(0, MAX_FOES) } };
+  // 自己的設定平常就寫在網址上，重新整理讀到的是同一份
+  if (link(linked, cp) === link(own, cp)) {
+    visiting = null;
+    return { saved: own, shared: false };
+  }
+  // 自己還沒設定過，沒有東西會被蓋掉，直接收下
+  if (Object.values(own.foes).every((f) => !f.length) && link({ ...own, foes: {} }, cp) === '{}') {
+    write(linked);
+    visiting = null;
+    return { saved: linked, shared: false };
+  }
+  visiting = linked;
+  return { saved: linked, shared: true };
+}
+
 /**
  * 參賽規則與遭遇名單，存在 localStorage，重新整理不會不見。
- * 只能在資料載好之後才掛載的元件裡用：第一次 render 就會讀 localStorage。
+ * 只能在資料載好之後才掛載的元件裡用：第一次 render 就會讀網址和 localStorage。
  */
 export function useCupStore(cp: LeagueCp) {
-  const [saved, setSaved] = useState(read);
+  const [{ saved, shared }, setState] = useState(() => start(cp));
 
-  const save = useCallback((next: Saved) => {
-    setSaved(next);
-    try {
-      localStorage.setItem(KEY, JSON.stringify(next));
-    } catch {
-      // 存不進去就只有這次有效，畫面照樣能用
-    }
-  }, []);
+  const save = (next: Saved) => {
+    if (shared) visiting = next;
+    else write(next);
+    setState({ saved: next, shared });
+  };
 
   return {
     rules: saved.rules,
     foes: saved.foes[cp] ?? NO_FOES,
     setRules: (rules: CupRules) => save({ ...saved, rules }),
     setFoes: (foes: SideConfig[]) => save({ ...saved, foes: { ...saved.foes, [cp]: foes } }),
+    /** 現在看的是連結帶來的，改了不會動到自己存的 */
+    shared,
+    /** 把連結的內容存成自己的；沒看過的聯盟留著原本的名單 */
+    keep: () => {
+      const foes = { ...read().foes };
+      for (const [k, list] of Object.entries(saved.foes)) if (list.length) foes[k] = list;
+      const next = { rules: saved.rules, foes };
+      visiting = null;
+      write(next);
+      setState({ saved: next, shared: false });
+    },
+    /** 不看連結了，回到自己存的 */
+    leave: () => {
+      visiting = null;
+      setState({ saved: read(), shared: false });
+    },
   };
 }
 

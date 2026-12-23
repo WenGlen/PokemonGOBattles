@@ -5,13 +5,14 @@ import Combo from '@/components/Combo';
 import { CaretIcon, PokemonIcon, TypeIcon } from '@/components/Icon';
 import MoveNums from '@/components/MoveNums';
 import MovePicker from '@/components/MovePicker';
+import ShareLink, { StaleNote } from '@/components/ShareLink';
 import TypePicker from '@/components/TypePicker';
 import { ALL_TYPES } from '@/lib/analysis';
 import type { AppData, SideConfig } from '@/lib/app-data';
 import {
-  baseId, cupDefaults, isCandidate, isEligible, NO_RULES, PRESETS, sameCup, SHIELDS, winsOf, type CupPick, type CupRules,
+  baseId, beats, cupDefaults, isCandidate, isEligible, NO_RULES, pickTeam, PRESETS, sameCup, SHIELDS, winsOf, type CupPick, type CupRules,
 } from '@/lib/cup';
-import { writeUrl } from '@/lib/share-url';
+import { encodeCup, writeUrl } from '@/lib/share-url';
 import { LEAGUES, type LeagueCp } from '@/lib/stats';
 import { zhName, type MoveData, type PokemonData } from '@/lib/types';
 import { track } from '@/lib/usage';
@@ -190,6 +191,41 @@ function FoeRow({ data, p, cfg, ok, guessed, open, onToggle, onChange, onRemove 
   );
 }
 
+/** 推薦隊伍：互補的三隻，和各自打得贏誰 */
+function TeamCards({ data, team, foes }: { data: AppData; team: CupPick[]; foes: PokemonData[] }) {
+  const icons = (list: PokemonData[]) => list.map((p) => (
+    <PokemonIcon key={p.id} icon={p.icon} alt={zhName(p)} size={24} shadow={Boolean(p.shadow)} />
+  ));
+  const hard = foes.filter((_, j) => !team.some((x) => beats(x.vs[j])));
+  return (
+    <>
+      <ul className="cup-team">
+        {team.map((x) => {
+          const won = foes.filter((_, j) => beats(x.vs[j]));
+          return (
+            <li key={x.p.id}>
+              <PokemonIcon icon={x.p.icon} alt="" size={44} shadow={Boolean(x.p.shadow)} />
+              <div className="cup-foe-txt">
+                <b>{zhName(x.p)}</b>
+                <span>
+                  {[x.cfg.fast, ...x.cfg.charged].map((id) => data.moveById.get(id ?? '')).filter((m) => m !== undefined).map((m) => (
+                    <span key={m.id} className="cup-mv"><TypeIcon type={m.type} size={12} />{zhName(m)}</span>
+                  ))}
+                </span>
+                {x.guessed && <small>招式推估</small>}
+                {won.length > 0 && (
+                  <span className="cup-won" title="0、1、2 盾三場贏兩場以上">打得贏 {icons(won)}</span>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {hard.length > 0 && <p className="cup-won cup-hard">三隻都不好打 {icons(hard)}</p>}
+    </>
+  );
+}
+
 /** 推薦表 */
 function PickTable({ data, picks, foes, rankOf }: {
   data: AppData;
@@ -295,11 +331,11 @@ function PickTable({ data, picks, foes, rankOf }: {
  * 這裡不看排名：先照規則篩出誰能參賽，再把每一隻拿去打「你最近常遇到的」那幾隻。
  */
 export default function CupTab({ data, cp }: { data: AppData; cp: LeagueCp }) {
-  const { rules, foes, setRules, setFoes } = useCupStore(cp);
+  const { rules, foes, setRules, setFoes, shared, keep, leave } = useCupStore(cp);
   const [open, setOpen] = useState<string | null>(null);
 
-  // 聯盟寫進網址，重新整理才會回到同一份遭遇名單
-  useEffect(() => writeUrl('cup', { cp: String(cp) }), [cp]);
+  // 設定同步到網址，複製出去就是同一個盃、同一份名單
+  useEffect(() => writeUrl('cup', { cp: String(cp), ...encodeCup({ rules, foes }) }), [cp, rules, foes]);
 
   const rankOf = useMemo(() => new Map(data.rowsFor(cp).map((r, i) => [r.id, i + 1])), [data, cp]);
   const ranked = useMemo(() => new Set(rankOf.keys()), [rankOf]);
@@ -318,7 +354,7 @@ export default function CupTab({ data, cp }: { data: AppData; cp: LeagueCp }) {
       && (f.charged[1] === null || p.charged.includes(f.charged[1]));
     const cfg = valid ? f : d.cfg;
     const same = cfg.fast === d.cfg.fast && cfg.charged.join() === d.cfg.charged.join();
-    return [{ p, cfg, ok: isEligible(p, rules), guessed: d.guessed && same }];
+    return [{ p, cfg, valid, ok: isEligible(p, rules), guessed: d.guessed && same }];
   }), [foes, data, cp, ranked, rules]);
 
   const active = useMemo(() => rows.filter((r) => r.ok).map((r) => r.cfg), [rows]);
@@ -336,9 +372,23 @@ export default function CupTab({ data, cp }: { data: AppData; cp: LeagueCp }) {
 
   const league = LEAGUES.find((l) => l.cp === cp)!.name;
   const best = picks[0];
+  const team = useMemo(() => pickTeam(picks), [picks]);
+  /** 連結裡有寶可夢或招式已經不在資料裡 */
+  const stale = shared && (rows.length < foes.length || rows.some((r) => !r.valid));
 
   return (
     <>
+      {shared && (
+        <div className="cup-card cup-shared" role="status">
+          <b>這是連結裡的設定</b>
+          <div className="blk-tools">
+            <button title="會取代你原本的規則和這個聯盟的名單" onClick={keep}>換成我的</button>
+            <button onClick={leave}>看我原本的</button>
+          </div>
+        </div>
+      )}
+      {stale && <StaleNote />}
+
       <RulesPanel data={data} cp={cp} rules={rules} setRules={setRules} count={pool.length} />
 
       <section className="cup-card">
@@ -374,7 +424,19 @@ export default function CupTab({ data, cp }: { data: AppData; cp: LeagueCp }) {
         )}
       </section>
 
-      <section className="blk" aria-busy={progress !== null}>
+      {active.length > 0 && team && (
+        <section className="blk cup-card">
+          <div className="blk-head">
+            <h3>推薦隊伍</h3>
+            <ShareLink from="cup" />
+          </div>
+          <div className={progress !== null ? 'cup-stale' : undefined}>
+            <TeamCards data={data} team={team} foes={vsMons} />
+          </div>
+        </section>
+      )}
+
+      <section className="blk cup-picks" aria-busy={progress !== null}>
         <div className="blk-head">
           <h3>推薦</h3>
           {progress !== null && <span className="cup-n" role="status">計算中 {pct(progress)}</span>}

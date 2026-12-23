@@ -15,7 +15,8 @@ import { suggestedBuild } from '../src/lib/stats';
 import { effBucket, effectiveness, MULT, TYPE_ZH } from '../src/lib/typeChart';
 import { defenseProfile } from '../src/lib/analysis';
 import { battleStats } from '../src/lib/stats';
-import { guessMoves, isCandidate, isEligible, isMega, matchup, PRESETS, sameCup, toPick, winsOf } from '../src/lib/cup';
+import { byRate, guessMoves, isCandidate, isEligible, isMega, matchup, pickTeam, PRESETS, sameCup, toPick, winsOf } from '../src/lib/cup';
+import { encodeCup, readCup } from '../src/lib/share-url';
 
 const gm = gmJson as unknown as GameMaster;
 const monById = new Map(gm.pokemon.map((p) => [p.id, p]));
@@ -249,6 +250,28 @@ console.log('\n── C. 屬性相剋的分桶 ──');
   t('特別盃：同一隻同一組招式是平手', winsOf(mirror) === 1.5, mirror.join('／'));
   t('特別盃：模擬勝率＝贏的場數 ÷ 總場數',
     toPick({ p, cfg: { id: p.id, shields: 1, ...g }, guessed: true }, [[600, 500, 400], [501, 900, 700]]).rate === 4.5 / 6);
+
+  // 隊伍：贏＝900、輸＝100，用假的對位表檢查挑選規則
+  const pick = (id: string, wins: string) => toPick(
+    { p: monById.get(id)!, cfg: { id, shields: 1, ...g }, guessed: true },
+    [...wins].map((w) => (w === '1' ? [900, 900, 900] : [100, 100, 100]))
+  );
+  const ids = (list: ReturnType<typeof pick>[]) => pickTeam([...list].sort(byRate))?.map((x) => x.p.id).sort().join();
+  t('特別盃：隊伍會補上前三名都怕的對手',
+    ids([pick('swampert', '1110'), pick('azumarill', '1110'), pick('umbreon', '1110'), pick('mimikyu', '0001')])?.includes('mimikyu') === true);
+  t('特別盃：隊伍不放同一種、超級進化最多一隻，湊不出來就不推',
+    ids([pick('ampharos', '1111'), pick('ampharos_shadow', '1111'), pick('umbreon', '1000')]) === undefined
+    && ids([pick('venusaur_mega', '1111'), pick('sableye_mega', '1111'), pick('umbreon', '1000'), pick('azumarill', '1000')])
+      ?.split(',').filter((id) => id.endsWith('_mega')).length === 1);
+
+  const cupLink = {
+    rules: { ...PRESETS[3].rules, shadow: false },
+    foes: [{ id: 'umbreon', fast: 'SNARL', charged: ['FOUL_PLAY', 'LAST_RESORT'] as [string, string], shields: 1 },
+      { id: 'mimikyu', fast: 'SHADOW_CLAW', charged: ['PLAY_ROUGH', null] as [string, null], shields: 1 }],
+  };
+  t('特別盃：連結寫出去再讀回來一樣，沒帶設定就當沒有',
+    JSON.stringify(readCup(new URLSearchParams(new URLSearchParams(encodeCup(cupLink)).toString()))) === JSON.stringify(cupLink)
+    && readCup(new URLSearchParams('cp=1500')) === null);
 }
 
 // ── B. 對 pvpoke 排名的外部對帳 ──

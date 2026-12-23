@@ -1319,6 +1319,15 @@ p.cup-label { margin: 0 0 7px; }
 .cup-foes .bx-edit .field, .cup-foes .bx-edit .field.two { flex-basis: 100%; }
 
 /* 重算中先淡一點，看得出來這是上一份 */
+/* 推薦隊伍 */
+.cup-team { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cup-team > li { display: flex; align-items: flex-start; gap: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); padding: 8px; min-width: 0; }
+@media (max-width: 860px) { .cup-team { grid-template-columns: minmax(0, 1fr); } }
+.cup-won, .cup-foe-txt > .cup-won { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 4px; margin-top: 3px; font-size: 11.5px; color: var(--muted); }
+.cup-hard { margin: 9px 0 0; color: var(--warn); }
+.cup-shared { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.cup-shared .blk-tools { flex-wrap: nowrap; }
+.cup-shared .blk-tools button { white-space: nowrap; }
 .cup-stale { opacity: .55; transition: opacity .15s .15s; }
 .cup-detail { display: grid; gap: 6px; }
 .cup-detail .mv-line + .mv-line { margin-top: 0; }
