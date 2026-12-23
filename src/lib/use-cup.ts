@@ -119,20 +119,6 @@ export function useCupStore(cp: LeagueCp) {
     setFoes: (foes: SideConfig[]) => save({ ...saved, foes: { ...saved.foes, [cp]: foes } }),
     /** 現在看的是連結帶來的，改了不會動到自己存的 */
     shared,
-    /** 把連結的內容存成自己的；沒看過的聯盟留著原本的名單 */
-    keep: () => {
-      const foes = { ...read().foes };
-      for (const [k, list] of Object.entries(saved.foes)) if (list.length) foes[k] = list;
-      const next = { rules: saved.rules, foes };
-      visiting = null;
-      write(next);
-      setState({ saved: next, shared: false });
-    },
-    /** 不看連結了，回到自己存的 */
-    leave: () => {
-      visiting = null;
-      setState({ saved: read(), shared: false });
-    },
   };
 }
 

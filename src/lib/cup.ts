@@ -223,9 +223,10 @@ const TEAM_PER_FOE = 4;
  * 同一種（圖鑑編號相同）不重複；超級進化最多一隻。
  *
  * @param picks 已照勝率排好的推薦
- * @returns 三隻，照勝率排；湊不出來就 null
+ * @param lead 指定第一隻，只挑另外兩隻
+ * @returns 三隻，照勝率排（有指定的話指定的在最前面）；湊不出來就 null
  */
-export function pickTeam(picks: CupPick[]): CupPick[] | null {
+export function pickTeam(picks: CupPick[], lead?: CupPick): CupPick[] | null {
   if (!picks.length) return null;
   const pool = new Set(picks.slice(0, TEAM_TOP));
   picks[0].vs.forEach((_, j) => {
@@ -236,14 +237,15 @@ export function pickTeam(picks: CupPick[]): CupPick[] | null {
       .forEach(({ x }) => pool.add(x));
   });
 
-  const list = [...pool].sort(byRate);
+  const rest = [...pool].sort(byRate);
+  const list = lead ? [lead, ...rest.filter((x) => x.p.dex !== lead.p.dex)] : rest;
   const wins = list.map((x) => x.vs.map(winsOf));
   const mega = list.map((x) => isMega(x.p));
   const clash = (a: number, b: number) => list[a].p.dex === list[b].p.dex || (mega[a] && mega[b]);
 
   let best: [number, number, number] | null = null;
   let top = -Infinity;
-  for (let a = 0; a < list.length; a++) {
+  for (let a = 0; a < (lead ? 1 : list.length); a++) {
     for (let b = a + 1; b < list.length; b++) {
       if (clash(a, b)) continue;
       for (let c = b + 1; c < list.length; c++) {
@@ -263,4 +265,26 @@ export function pickTeam(picks: CupPick[]): CupPick[] | null {
     }
   }
   return best && best.map((i) => list[i]);
+}
+
+/** 介紹頁給幾隊。第一隻可以自己換，不用靠多給幾隊來湊 */
+export const TEAMS = 3;
+
+/**
+ * 連挑幾隊，隊與隊之間不重複（同一種也不行）。
+ *
+ * @param picks 已照勝率排好的推薦
+ * @returns 強的在前；剩下的湊不出一隊就提早停
+ */
+export function pickTeams(picks: CupPick[], count = TEAMS): CupPick[][] {
+  const teams: CupPick[][] = [];
+  let left = picks;
+  while (teams.length < count) {
+    const team = pickTeam(left);
+    if (!team) break;
+    teams.push(team);
+    const used = new Set(team.map((x) => x.p.dex));
+    left = left.filter((x) => !used.has(x.p.dex));
+  }
+  return teams;
 }

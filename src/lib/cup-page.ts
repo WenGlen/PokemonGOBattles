@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { AppData } from './app-data';
 import {
-  byRate, cupDefaults, isEligible, matchup, pickTeam, toPick, type CupPick, type CupPreset,
+  byRate, cupDefaults, isEligible, matchup, pickTeams, toPick, type CupPick, type CupPreset,
 } from './cup';
 import { makeAppData } from './make-app-data';
 import type { Loadout, PokemonData } from './types';
@@ -31,14 +31,16 @@ export interface CupReport {
   field: CupPick[];
   /** 對熱門對手的推薦，勝率高的在前 */
   picks: CupPick[];
-  team: CupPick[] | null;
+  /** 互補的三人隊，隊與隊之間不重複 */
+  teams: CupPick[][];
   data: AppData;
 }
 
 let shared: AppData | undefined;
 const cache = new Map<string, CupReport>();
 
-function load(): AppData {
+/** 建置時直接讀檔案。盃賽頁和聯盟頁共用一份 */
+export function loadData(): AppData {
   const json = (f: string) => JSON.parse(readFileSync(join(process.cwd(), 'data', f), 'utf8'));
   return (shared ??= makeAppData(json('gamemaster.json'), json('meta.json'), json('rankings.json'), null));
 }
@@ -48,7 +50,7 @@ export function cupReport(cup: CupPreset): CupReport {
   const hit = cache.get(cup.slug);
   if (hit) return hit;
 
-  const data = load();
+  const data = loadData();
   const ranked = new Set(data.rowsFor(CUP_CP).map((r) => r.id));
   const all = data.listFor(CUP_CP).filter((p) => isEligible(p, cup.rules)).map((p) => {
     const { cfg, guessed } = cupDefaults(data, p.id, CUP_CP, ranked);
@@ -66,7 +68,7 @@ export function cupReport(cup: CupPreset): CupReport {
   const field = first.filter((x) => !seen.has(x.p.dex) && seen.add(x.p.dex)).slice(0, FIELD);
   const picks = run(back(first.slice(0, KEEP)), back(field));
 
-  const report = { count: all.length, field, picks, team: pickTeam(picks), data };
+  const report = { count: all.length, field, picks, teams: pickTeams(picks), data };
   cache.set(cup.slug, report);
   return report;
 }
@@ -74,3 +76,18 @@ export function cupReport(cup: CupPreset): CupReport {
 /** 台灣時間的日期，例如 2027/1/6 */
 export const twDate = (iso: string): string =>
   new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: 'numeric', day: 'numeric' }).format(new Date(iso));
+
+/** 推薦隊伍要帶進瀏覽器的部分。只帶用得到的，完整資料留到真的要換隊才載入 */
+export function teamProps({ field, picks, teams, data }: Pick<CupReport, 'field' | 'picks' | 'teams' | 'data'>) {
+  const used = new Set(teams.flat().flatMap((x) => [x.cfg.fast, ...x.cfg.charged]));
+  return {
+    teams,
+    foes: field.map((x) => x.p),
+    foeCfgs: field.map((x) => x.cfg),
+    // 評分四捨五入省一半大小。500 是輸贏的分界，不能讓 500.3 變成平手
+    mates: [...picks].sort(byRate).map(({ cfg, guessed, vs }) => ({
+      cfg, guessed, vs: vs.map((rs) => rs.map((r) => (r > 500 ? Math.ceil(r) : Math.floor(r)))) as CupPick['vs'],
+    })),
+    moves: [...data.moveById.values()].filter((m) => used.has(m.id)),
+  };
+}

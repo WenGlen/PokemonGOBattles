@@ -297,7 +297,7 @@ function PickTable({ data, picks, foes, rankOf }: {
  * 這裡不看排名：先照規則篩出誰能參賽，再把每一隻拿去打「你最近常遇到的」那幾隻。
  */
 export default function CupTab({ data, cp }: { data: AppData; cp: LeagueCp }) {
-  const { rules, foes, setRules, setFoes, shared, keep, leave } = useCupStore(cp);
+  const { rules, foes, setRules, setFoes, shared } = useCupStore(cp);
   const [open, setOpen] = useState<string | null>(null);
 
   // 設定同步到網址，複製出去就是同一個盃、同一份名單
@@ -342,15 +342,6 @@ export default function CupTab({ data, cp }: { data: AppData; cp: LeagueCp }) {
 
   return (
     <>
-      {shared && (
-        <div className="cup-card cup-shared" role="status">
-          <b>這是連結裡的設定</b>
-          <div className="blk-tools">
-            <button title="會取代你原本的規則和這個聯盟的名單" onClick={keep}>換成我的</button>
-            <button onClick={leave}>看我原本的</button>
-          </div>
-        </div>
-      )}
       {stale && <StaleNote />}
 
       <RulesPanel data={data} cp={cp} rules={rules} setRules={setRules} count={eligible.length} />

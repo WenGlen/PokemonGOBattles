@@ -5,32 +5,23 @@ import BoxTab from '@/components/BoxTab';
 import ChangelogView from '@/components/Changelog';
 import CupTab from '@/components/CupTab';
 import Feedback from '@/components/Feedback';
+import GuideNav from '@/components/GuideNav';
 import Logo, { ballForCp } from '@/components/Logo';
 import Simulator from '@/components/Simulator';
+import SiteHeader from '@/components/SiteHeader';
 import MoveTable from '@/components/MoveTable';
 import PokemonTable from '@/components/PokemonTable';
 import TeamTable from '@/components/TeamTable';
 import TypeTab from '@/components/TypeTab';
-import { CheckIcon } from '@/components/Icon';
 import { useAppData } from '@/lib/app-data';
 import { useBox } from '@/lib/collection';
 import { PRESETS } from '@/lib/cup';
+import { LEAGUE_PAGES } from '@/lib/guides';
 import { readCp, writeUrl } from '@/lib/share-url';
 import { LEAGUES, type LeagueCp } from '@/lib/stats';
+import { TABS, type TabId } from '@/lib/tabs';
 import { track } from '@/lib/usage';
 import type { PokemonData } from '@/lib/types';
-
-const TABS = [
-  { id: 'pokemon', label: '寶可夢', league: true },
-  { id: 'types', label: '屬性', league: true },
-  { id: 'moves', label: '招式', league: false },
-  { id: 'team', label: '隊伍', league: true },
-  { id: 'cup', label: '特別盃', league: true },
-  { id: 'sim', label: '對戰模擬', league: true },
-  { id: 'box', label: '箱子', league: true },
-] as const;
-
-type TabId = (typeof TABS)[number]['id'];
 
 /** 沒帶 hash 就開第一個分頁，順序一改就跟著改 */
 const FIRST: TabId = TABS[0].id;
@@ -64,14 +55,28 @@ export default function Page() {
     writeUrl(id);
   }
 
+  const guides = (
+    <span>
+      推薦隊伍
+      {LEAGUE_PAGES.map((l) => <span key={l.slug}> · <a href={`/league/${l.slug}`}>{l.name}</a></span>)}
+      {PRESETS.map((c) => <span key={c.slug}> · <a href={`/cup/${c.slug}`}>{c.name}</a></span>)}
+    </span>
+  );
+
   if (!data) {
-    return <div className="wrap"><div className="loading">載入資料中…</div></div>;
+    // 建置時產生的 HTML 就是這一段，搜尋引擎不跑程式也讀得到標題和各頁連結
+    return (
+      <div className="wrap">
+        <SiteHeader ball={ballForCp(cp)} />
+        <div className="loading">載入資料中…</div>
+        <footer className="brand"><div className="brand-txt">{guides}</div></footer>
+      </div>
+    );
   }
 
   const { meta, log } = data;
   /** 箱子裡那幾隻的完整資料，變動日誌要用它標出「打到你頭上」的那幾版 */
   const owned = box.list.map((o) => data.monById.get(o.id)).filter(Boolean) as PokemonData[];
-  const okCount = meta.checks.filter((c) => c.ok).length;
   const showLeague = TABS.find((t) => t.id === tab)?.league ?? false;
 
   return (
@@ -79,20 +84,7 @@ export default function Page() {
       {/* 右下角那顆超大淡色站徽。純裝飾，所以放在 wrap 最前面、不佔版位 */}
       <div className="wm" aria-hidden="true"><Logo size={520} ball={ballForCp(cp)} /></div>
 
-      <header className="top">
-        <Logo size={36} ball={ballForCp(cp)} title="Pokémon GO 對戰表" />
-        <div className="brandtxt">
-          <h1>Pokémon GO 對戰表</h1>
-          <p className="tagline">算清楚誰克誰、什麼時候出招</p>
-        </div>
-        {/* 全過就一個綠勾，沒全過才把數字攤出來——平常沒有人要讀 22/22 */}
-        <span className="meta" title={`資料來自 ${meta.source.repo}，${meta.checks.length} 項檢查`}>
-          {meta.gamemasterTimestamp.slice(0, 10)} 更新 ·{' '}
-          {okCount === meta.checks.length
-            ? <b className="ok" title="驗證通過" aria-label="驗證通過"><CheckIcon size={13} /></b>
-            : <b className="bad">驗證 {okCount}/{meta.checks.length}</b>}
-        </span>
-      </header>
+      <SiteHeader ball={ballForCp(cp)} meta={meta} />
 
       <nav className="navbar">
         <div className="tabs">
@@ -120,7 +112,7 @@ export default function Page() {
       {tab === 'moves' && <MoveTable data={data} />}
       {tab === 'pokemon' && <PokemonTable data={data} cp={cp} box={box} />}
       {tab === 'types' && <TypeTab data={data} cp={cp} box={box} />}
-      {tab === 'team' && <TeamTable data={data} cp={cp} />}
+      {tab === 'team' && <><GuideNav current="/#team" /><TeamTable data={data} cp={cp} /></>}
       {tab === 'cup' && <CupTab data={data} cp={cp} />}
       {tab === 'box' && <BoxTab data={data} cp={cp} box={box} />}
 
@@ -136,9 +128,7 @@ export default function Page() {
             · 對戰規則照{' '}
             <a href="https://pokemongo.com/news/pvp-updates2026" target="_blank" rel="noreferrer">官方 2026-06-23 公告</a>
           </span>
-          <span>
-            盃賽推薦{PRESETS.map((c) => <span key={c.slug}> · <a href={`/cup/${c.slug}`}>{c.name}</a></span>)}
-          </span>
+          {guides}
           <span>出招決策是 pvpoke 搜尋演算法的簡化版</span>
           <span>會匿名統計使用次數，不記錄個人資料</span>
         </div>

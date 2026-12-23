@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { RankRow } from './analysis';
 import { makeAppData } from './make-app-data';
 import type { LeagueCp } from './stats';
@@ -47,31 +47,26 @@ export interface AppData {
   ) => Loadout | null;
 }
 
+let loading: Promise<AppData> | null = null;
+
 /**
- * 載入四份資料並備好查表。
- *
- * 四個分頁共用同一份，所以只抓一次；
+ * 載入四份資料並備好查表。整個網站共用同一份，只抓一次；失敗的話下次呼叫會重抓。
  * 變動日誌是附加資訊，抓不到也不該讓整頁掛掉。
+ *
+ * 路徑要從根目錄開始，介紹頁在 /league、/cup 底下也會用到。
  */
+export function loadAppData(): Promise<AppData> {
+  const json = (f: string) => fetch(`/data/${f}.json`).then((r) => r.json());
+  loading ??= Promise.all([
+    json('gamemaster'), json('meta'), json('rankings'), json('changelog').catch(() => ({ entries: [] })),
+  ]).then(([gm, meta, ranks, log]) => makeAppData(gm, meta, ranks, log));
+  loading.catch(() => { loading = null; });
+  return loading;
+}
+
+/** 主站用：一開啟就載入，還沒好之前是 null */
 export function useAppData(): AppData | null {
-  const [gm, setGm] = useState<GameMaster | null>(null);
-  const [meta, setMeta] = useState<Meta | null>(null);
-  const [ranks, setRanks] = useState<Record<string, RankRow[]>>({});
-  const [log, setLog] = useState<Changelog | null>(null);
-
-  useEffect(() => {
-    Promise.all([
-      fetch('data/gamemaster.json').then((r) => r.json()),
-      fetch('data/rankings.json').then((r) => r.json()),
-      fetch('data/meta.json').then((r) => r.json()),
-      fetch('data/changelog.json').then((r) => r.json()).catch(() => ({ entries: [] })),
-    ]).then(([g, rk, m, cl]) => {
-      setGm(g);
-      setRanks(rk);
-      setMeta(m);
-      setLog(cl);
-    });
-  }, []);
-
-  return useMemo(() => (gm && meta ? makeAppData(gm, meta, ranks, log) : null), [gm, meta, ranks, log]);
+  const [data, setData] = useState<AppData | null>(null);
+  useEffect(() => { loadAppData().then(setData); }, []);
+  return data;
 }

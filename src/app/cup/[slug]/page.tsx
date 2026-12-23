@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
-import CupTeam from '@/components/CupTeam';
-import { PokemonIcon, TypeIcon } from '@/components/Icon';
-import Logo from '@/components/Logo';
-import { beats, MAX_FOES, PRESETS } from '@/lib/cup';
-import { CUP_CP, cupReport, twDate } from '@/lib/cup-page';
+import GuideTeams from '@/components/GuideTeams';
+import { PokemonIcon } from '@/components/Icon';
+import GuideTop from '@/components/GuideTop';
+import PickTable from '@/components/PickTable';
+import { MAX_FOES, PRESETS } from '@/lib/cup';
+import { CUP_CP, cupReport, teamProps, twDate } from '@/lib/cup-page';
 import { encodeCup } from '@/lib/share-url';
 import { TYPE_ZH } from '@/lib/typeChart';
 import { zhName } from '@/lib/types';
@@ -44,7 +45,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CupPage({ params }: Props) {
   const cup = await find(params);
   const { rules } = cup;
-  const { count, field, picks, team, data } = cupReport(cup);
+  const { field, picks, teams, data } = cupReport(cup);
   const foes = field.map((x) => x.p);
   const query = new URLSearchParams({
     cp: String(CUP_CP),
@@ -53,10 +54,7 @@ export default async function CupPage({ params }: Props) {
 
   return (
     <div className="wrap cup-page">
-      <div className="wm" aria-hidden="true"><Logo size={520} ball="great" /></div>
-      <header className="top">
-        <a href="/" className="cup-home"><Logo size={36} ball="great" /><b>Pokémon GO 對戰表</b></a>
-      </header>
+      <GuideTop ball="great" meta={data.meta} current={`/cup/${cup.slug}`} cp={CUP_CP} locked />
 
       <main>
         <h1>{cup.name}推薦寶可夢</h1>
@@ -73,55 +71,16 @@ export default async function CupPage({ params }: Props) {
           </dl>
         </section>
 
-        {team && (
-          <section className="cup-card">
-            <h2>推薦隊伍</h2>
-            <CupTeam team={team} foes={foes} moveById={data.moveById} />
-          </section>
-        )}
+        {teams.length > 0 && <GuideTeams cp={CUP_CP} rules={rules} {...teamProps({ field, picks, teams, data })} />}
 
         <a className="cup-cta" href={`/?${query}#cup`}>換成你常遇到的對手，重新推薦</a>
 
         <section>
           <h2>推薦前 {TOP} 名</h2>
-          <p className="cup-label">{count} 隻符合規則，對 {field.length} 隻熱門對手模擬 0、1、2 盾的結果，不是真實玩家勝率</p>
-          <div className="tbl-scroll full cup-list">
-            <table className="tbl">
-              <thead>
-                <tr>
-                  <th className="num">#</th><th className="num">模擬勝率</th><th className="left">寶可夢</th>
-                  <th className="left">招式</th><th className="left">打不贏</th>
-                </tr>
-              </thead>
-              <tbody>
-                {picks.slice(0, TOP).map((x, i) => (
-                  <tr key={x.p.id}>
-                    <td className="num dim">{i + 1}</td>
-                    <td className="num"><b>{Math.round(x.rate * 100)}%</b></td>
-                    <td className="left nm nowrap">
-                      <PokemonIcon icon={x.p.icon} alt="" size={28} shadow={Boolean(x.p.shadow)} />
-                      <span>{zhName(x.p)}</span>
-                    </td>
-                    <td className="left nowrap">
-                      <span className="cup-moves">
-                        {[x.cfg.fast, ...x.cfg.charged].map((id) => data.moveById.get(id ?? '')).filter((m) => m !== undefined).map((m) => (
-                          <span key={m.id} className="cup-mv"><TypeIcon type={m.type} size={12} />{zhName(m)}</span>
-                        ))}
-                        {x.guessed && <small className="dim">推估</small>}
-                      </span>
-                    </td>
-                    <td className="left nowrap">
-                      <span className="cup-moves">
-                        {foes.filter((_, j) => !beats(x.vs[j])).map((p) => (
-                          <PokemonIcon key={p.id} icon={p.icon} alt={zhName(p)} size={24} shadow={Boolean(p.shadow)} />
-                        ))}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <PickTable
+            picks={picks.slice(0, TOP)} foes={foes} moveById={data.moveById}
+            scoreLabel="模擬勝率" score={(x) => `${Math.round(x.rate * 100)}%`}
+          />
         </section>
 
         <section>
@@ -132,13 +91,6 @@ export default async function CupPage({ params }: Props) {
             ))}
           </ul>
         </section>
-
-        <nav className="cup-more" aria-label="其他盃賽">
-          <h2>其他盃賽</h2>
-          {PRESETS.filter((c) => c.slug !== cup.slug).map((c) => (
-            <a key={c.slug} href={`/cup/${c.slug}`}>{c.name} <small>{twDate(c.from)} 起</small></a>
-          ))}
-        </nav>
       </main>
 
       <footer className="brand">

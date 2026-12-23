@@ -99,7 +99,8 @@ header.top {
 }
 header.top .logo { flex: none; }
 header.top .brandtxt { min-width: 0; }
-header.top h1 { font-size: 19px; margin: 0; letter-spacing: .3px; }
+header.top .site-name { display: block; font-size: 19px; font-weight: 700; margin: 0; letter-spacing: .3px; color: var(--text); text-decoration: none; }
+header.top .logo-link { flex: none; display: flex; }
 /* 第一次進來的人要先知道這站在算什麼，分頁名字看不出來 */
 header.top .tagline { margin: 0; font-size: 11.5px; color: var(--muted); letter-spacing: .2px; }
 header.top .meta { color: var(--muted); font-size: 12.5px; margin-left: auto; }
@@ -119,12 +120,16 @@ header.top .meta b.bad { color: var(--foe); }
 .leagues.off { opacity: .4; }
 .leagues.off button { cursor: not-allowed; }
 .leagues.off button:hover { border-color: var(--line); color: var(--muted); }
-.leagues button {
+/* 盃賽的等級是固定的：停在那一級，另外兩顆變暗 */
+.leagues.locked button { cursor: not-allowed; }
+.leagues.locked button[aria-pressed='false'] { opacity: .4; }
+.leagues.locked button:hover:not([aria-pressed='true']) { border-color: var(--line); color: var(--muted); }
+.leagues :is(button, a) {
   background: var(--surface-solid); border: 1px solid var(--line); color: var(--muted);
-  padding: 6px 13px; border-radius: 8px; cursor: pointer; transition: .12s;
+  padding: 6px 13px; border-radius: 8px; cursor: pointer; transition: .12s; text-decoration: none;
 }
-.leagues button:hover { border-color: var(--accent); color: var(--text); }
-.leagues button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.leagues :is(button, a):hover { border-color: var(--accent); color: var(--text); }
+.leagues :is([aria-pressed='true'], [aria-current]) { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 
 /* 設定面板跟下面那一區是兩件事，中間要看得出斷點 */
 .sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 40px; }
@@ -195,6 +200,7 @@ header.top .meta b.bad { color: var(--foe); }
   display: inline-flex; align-items: center; gap: 6px; margin-left: auto;
   background: var(--surface-solid); border: 1px solid var(--line); border-radius: 8px;
   padding: 6px 12px; font-size: 13px; cursor: pointer; transition: .12s;
+  color: var(--text); text-decoration: none;
 }
 /* 評分已經靠右了，按鈕跟在它後面；兩個都 auto 會把空白對半分 */
 .verdict .rate + .share-btn { margin-left: 0; }
@@ -505,13 +511,13 @@ html:has(dialog.fb[open]) .wm { right: var(--sbw, 0px); }
 
 /* ── 分頁 ──────────────────────────────────────────── */
 .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
-.tabs button {
+.tabs :is(button, a) {
   font: inherit; font-size: 13.5px; font-weight: 600; padding: 7px 16px;
   border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 9px 9px 0 0;
-  background: var(--surface-solid); color: var(--muted); cursor: pointer;
+  background: var(--surface-solid); color: var(--muted); cursor: pointer; text-decoration: none;
 }
-.tabs button:hover { color: var(--text); }
-.tabs button[aria-pressed='true'] { background: var(--surface-2); color: var(--accent); border-bottom-color: var(--accent); }
+.tabs :is(button, a):hover { color: var(--text); }
+.tabs :is([aria-pressed='true'], [aria-current]) { background: var(--surface-2); color: var(--accent); border-bottom-color: var(--accent); }
 
 /* 原本 margin-top: -4px 是為了貼緊上面那排，但下面接面板時會疊到面板邊框 */
 .leagues.sub { margin: 14px 0; }
@@ -738,7 +744,7 @@ html:has(dialog.fb[open]) .wm { right: var(--sbw, 0px); }
   /* 七個分頁排成四欄兩列，每一顆一樣寬。
      用 flex: 1 會讓最後一排落單的那一顆自己撐滿一整排，看起來像另一種東西 */
   .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .tabs button { padding: 7px 4px; font-size: 12.5px; white-space: nowrap; }
+  .tabs :is(button, a) { text-align: center; padding: 7px 4px; font-size: 12.5px; white-space: nowrap; }
   /* 手機上一列只放得下排名、名字、屬性與兩個數字，招式讓位 */
   .tbl .mv-col { display: none; }
   /* 搜尋框自己占第一行，第二行才是屬性、只看上榜的、擅長抵抗。
@@ -1326,9 +1332,6 @@ p.cup-label { margin: 0 0 7px; }
 @media (max-width: 860px) { .cup-team { grid-template-columns: minmax(0, 1fr); } }
 .cup-won, .cup-foe-txt > .cup-won { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 4px; margin-top: 10px; font-size: 11.5px; color: var(--muted); }
 .cup-hard { margin: 9px 0 0; color: var(--warn); }
-.cup-shared { display: flex; align-items: center; gap: 10px; font-size: 13px; }
-.cup-shared .blk-tools { flex-wrap: nowrap; }
-.cup-shared .blk-tools button { white-space: nowrap; }
 .cup-stale { opacity: .55; transition: opacity .15s .15s; }
 .cup-detail { display: grid; gap: 6px; }
 .cup-detail .mv-line + .mv-line { margin-top: 0; }
@@ -1346,18 +1349,56 @@ p.cup-label { margin: 0 0 7px; }
 }
 
 /* ── 盃賽介紹頁 /cup/<slug> ── */
-.cup-home { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; }
 .cup-page h1 { margin: 18px 0 12px; font-size: 24px; }
 .cup-page h2 { margin: 0 0 9px; font-size: 16px; }
-.cup-page section:not(.cup-card), .cup-more { margin-top: 24px; }
+.cup-page section:not(.cup-card) { margin-top: 24px; }
 .cup-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 14px; margin: 0; font-size: 13.5px; line-height: 1.6; }
 .cup-facts dt { color: var(--muted); }
 .cup-facts dd { margin: 0; }
 .cup-cta { display: block; padding: 12px 16px; border-radius: var(--radius); background: var(--accent); color: var(--on-accent); font-weight: 600; text-align: center; text-decoration: none; }
 .cup-list { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
-.cup-moves { display: inline-flex; align-items: center; gap: 4px 9px; }
+.cup-moves { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; }
+.cup-tys { display: inline-flex; gap: 3px; }
+/* 打不贏的可以列到十幾隻，讓它換行，整張表不要左右滑 */
+.cup-list .tbl { width: 100%; min-width: 0; }
+.cup-list .pk-lose { width: 40%; white-space: normal; }
+.cup-list .pk-moves { white-space: normal; }
+.cup-list .pk-lose .cup-moves { gap: 3px 5px; }
+@media (max-width: 860px) {
+  /* 五欄擠不進手機，改成一隻一張卡 */
+  .cup-list thead { display: none; }
+  .cup-list .tbl, .cup-list tbody { display: block; }
+  .cup-list tr { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 6px 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  .cup-list tr:last-child { border-bottom: 0; }
+  .cup-list td { display: block; padding: 0; border: 0; width: auto; }
+  .cup-list .pk-name { grid-column: 2; grid-row: 1; }
+  .cup-list .pk-score { grid-column: 3; grid-row: 1; }
+  /* 表頭收起來了，分數是什麼要另外寫 */
+  .cup-list .pk-score::before { content: attr(data-label); margin-right: 5px; font-size: 11.5px; color: var(--muted); }
+  .cup-list .pk-moves, .cup-list .pk-lose { grid-column: 2 / -1; width: auto; }
+  .cup-list .pk-lose:not(:has(img)) { display: none; }
+  .cup-list .pk-lose .cup-moves::before { content: '打不贏'; font-size: 11.5px; color: var(--muted); }
+}
 .cup-field { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.cup-field li, .cup-more a { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 13px; }
-.cup-more a { margin: 0 6px 6px 0; padding: 8px 12px; color: var(--text); text-decoration: none; }
-.cup-more a:hover { border-color: var(--accent); }
-.cup-more small { color: var(--muted); }
+.cup-field li { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 13px; }
+
+/* 聯盟介紹頁：好幾隊疊在一起，中間要分得開 */
+.lg-team + .lg-team { margin-top: 18px; }
+/* 第一隻可以換：名字的位置就是搜尋框 */
+.cup-foe-txt { flex: 1; }
+.cup-lead { display: flex; align-items: center; gap: 4px; margin-bottom: 3px; }
+.lg-lead { flex: 1; min-width: 0; }
+.lg-lead .combo input { font-weight: 600; font-size: 13.5px; padding: 5px 9px; background: var(--surface-solid); }
+.lg-lead .combo ul { min-width: 230px; }
+.lg-team-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 7px; }
+.lg-cta { margin-top: 24px; }
+
+/* 「隊伍」底下的切換列：自己組隊、各聯盟與各盃的推薦。比上面的分頁小一號，看得出是下一層 */
+.picks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 14px; }
+.picks a { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-solid); color: var(--muted); font-size: 12.5px; text-decoration: none; transition: .12s; }
+.picks a:hover { border-color: var(--accent); color: var(--text); }
+.picks a[aria-current] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.picks > span { margin: 0 2px 0 8px; font-size: 12px; color: var(--muted); }
+.picks small { font-size: 11px; color: var(--good); }
+.picks a[aria-current] small { color: inherit; }
+@media (max-width: 720px) { .picks a { padding: 5px 9px; } }

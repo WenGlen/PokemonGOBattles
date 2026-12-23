@@ -271,6 +271,11 @@ console.log('\n── C. 屬性相剋的分桶 ──');
     && ids([pick('venusaur_mega', '1111'), pick('sableye_mega', '1111'), pick('umbreon', '1000'), pick('azumarill', '1000')])
       ?.split(',').filter((id) => id.endsWith('_mega')).length === 1);
 
+  const led = pickTeam([pick('swampert', '1110'), pick('azumarill', '1110'), pick('mimikyu', '0001')].sort(byRate), pick('mimikyu', '1000'));
+  t('推薦隊伍：指定的第一隻固定在最前面，隊友不放同一種',
+    led?.[0].p.id === 'mimikyu' && led[0].vs[0][0] === 900
+    && led.slice(1).map((x) => x.p.id).sort().join() === 'azumarill,swampert');
+
   const cupLink = {
     rules: { ...PRESETS[3].rules, shadow: false },
     foes: [{ id: 'umbreon', fast: 'SNARL', charged: ['FOUL_PLAY', 'LAST_RESORT'] as [string, string], shields: 1 },
