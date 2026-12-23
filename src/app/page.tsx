@@ -14,6 +14,7 @@ import TypeTab from '@/components/TypeTab';
 import { CheckIcon } from '@/components/Icon';
 import { useAppData } from '@/lib/app-data';
 import { useBox } from '@/lib/collection';
+import { PRESETS } from '@/lib/cup';
 import { readCp, writeUrl } from '@/lib/share-url';
 import { LEAGUES, type LeagueCp } from '@/lib/stats';
 import { track } from '@/lib/usage';
@@ -134,6 +135,9 @@ export default function Page() {
             資料源 <a href="https://github.com/pvpoke/pvpoke" target="_blank" rel="noreferrer">pvpoke/pvpoke</a>（MIT）
             · 對戰規則照{' '}
             <a href="https://pokemongo.com/news/pvp-updates2026" target="_blank" rel="noreferrer">官方 2026-06-23 公告</a>
+          </span>
+          <span>
+            盃賽推薦{PRESETS.map((c) => <span key={c.slug}> · <a href={`/cup/${c.slug}`}>{c.name}</a></span>)}
           </span>
           <span>出招決策是 pvpoke 搜尋演算法的簡化版</span>
           <span>會匿名統計使用次數，不記錄個人資料</span>

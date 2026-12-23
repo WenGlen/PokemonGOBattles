@@ -15,7 +15,7 @@ import { suggestedBuild } from '../src/lib/stats';
 import { effBucket, effectiveness, MULT, TYPE_ZH } from '../src/lib/typeChart';
 import { defenseProfile } from '../src/lib/analysis';
 import { battleStats } from '../src/lib/stats';
-import { byRate, guessMoves, isCandidate, isEligible, isMega, matchup, pickTeam, PRESETS, sameCup, toPick, winsOf } from '../src/lib/cup';
+import { byRate, guessMoves, isEligible, isMega, matchup, pickTeam, PRESETS, sameCup, toPick, winsOf } from '../src/lib/cup';
 import { encodeCup, readCup } from '../src/lib/share-url';
 
 const gm = gmJson as unknown as GameMaster;
@@ -225,6 +225,13 @@ console.log('\n── C. 屬性相剋的分桶 ──');
     PRESETS.every(({ rules }) => [...rules.types, ...rules.noTypes].every((x) => TYPE_ZH[x])
       && rules.banned.every((id) => monById.has(id))),
     PRESETS.map((x) => `${x.name} ${gm.pokemon.filter((p) => isEligible(p, x.rules)).length} 隻`).join('、'));
+  t('特別盃：每個盃的網址不重複，換檔都在台灣時間週三 05:00',
+    new Set(PRESETS.map((x) => x.slug)).size === PRESETS.length
+    && PRESETS.every((x) => /^[a-z-]+$/.test(x.slug) && x.from < x.to
+      && [x.from, x.to].every((d) => {
+        const tw = new Date(Date.parse(d) + 8 * 3600e3);
+        return tw.getUTCDay() === 3 && tw.getUTCHours() === 5;
+      })));
   t('特別盃：勾選順序和暗影不影響認出是哪個盃，改了屬性就不是',
     sameCup({ ...holiday, types: [...holiday.types].reverse(), shadow: false }, holiday)
     && !sameCup({ ...holiday, types: holiday.types.slice(1) }, holiday)
@@ -233,8 +240,8 @@ console.log('\n── C. 屬性相剋的分桶 ──');
   t('特別盃：禁用本體時暗影一起禁', !banned && isEligible(monById.get('ampharos_shadow')!, holiday));
 
   const noShadow = { ...holiday, shadow: false };
-  t('特別盃：不含暗影時只排除推薦，對手的暗影仍然算數',
-    gm.pokemon.every((p) => !(p.shadow && isCandidate(p, noShadow))) && isEligible(monById.get('ampharos_shadow')!, noShadow));
+  t('特別盃：不含暗影時，推薦和對手都沒有暗影，本體不受影響',
+    gm.pokemon.every((p) => !(p.shadow && isEligible(p, noShadow))) && isEligible(monById.get('ampharos')!, noShadow));
 
   const wrong = gm.pokemon.filter((p) => {
     const g = guessMoves(p, moveById);

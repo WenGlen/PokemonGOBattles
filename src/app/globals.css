@@ -1311,6 +1311,7 @@ p.cup-label { margin: 0 0 7px; }
 }
 .cup-foe-txt { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .cup-foe-txt b { font-size: 13.5px; font-weight: 600; }
+.cup-foe-txt b .tic { vertical-align: -2px; margin-right: 3px; }
 .cup-foe-txt b .mk { display: inline-block; color: var(--accent); }
 .cup-foe-txt > span { display: flex; flex-wrap: wrap; gap: 1px 9px; font-size: 11.5px; color: var(--muted); }
 .cup-foe-txt small { font-size: 11px; color: var(--muted); }
@@ -1323,7 +1324,7 @@ p.cup-label { margin: 0 0 7px; }
 .cup-team { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .cup-team > li { display: flex; align-items: flex-start; gap: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); padding: 8px; min-width: 0; }
 @media (max-width: 860px) { .cup-team { grid-template-columns: minmax(0, 1fr); } }
-.cup-won, .cup-foe-txt > .cup-won { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 4px; margin-top: 3px; font-size: 11.5px; color: var(--muted); }
+.cup-won, .cup-foe-txt > .cup-won { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 4px; margin-top: 10px; font-size: 11.5px; color: var(--muted); }
 .cup-hard { margin: 9px 0 0; color: var(--warn); }
 .cup-shared { display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .cup-shared .blk-tools { flex-wrap: nowrap; }
@@ -1343,3 +1344,20 @@ p.cup-label { margin: 0 0 7px; }
   .cup-detail { position: sticky; left: 8px; width: calc(100vw - 100px); }
   .cup-vs { width: 100%; }
 }
+
+/* ── 盃賽介紹頁 /cup/<slug> ── */
+.cup-home { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; }
+.cup-page h1 { margin: 18px 0 12px; font-size: 24px; }
+.cup-page h2 { margin: 0 0 9px; font-size: 16px; }
+.cup-page section:not(.cup-card), .cup-more { margin-top: 24px; }
+.cup-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 14px; margin: 0; font-size: 13.5px; line-height: 1.6; }
+.cup-facts dt { color: var(--muted); }
+.cup-facts dd { margin: 0; }
+.cup-cta { display: block; padding: 12px 16px; border-radius: var(--radius); background: var(--accent); color: var(--on-accent); font-weight: 600; text-align: center; text-decoration: none; }
+.cup-list { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.cup-moves { display: inline-flex; align-items: center; gap: 4px 9px; }
+.cup-field { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.cup-field li, .cup-more a { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 13px; }
+.cup-more a { margin: 0 6px 6px 0; padding: 8px 12px; color: var(--text); text-decoration: none; }
+.cup-more a:hover { border-color: var(--accent); }
+.cup-more small { color: var(--muted); }

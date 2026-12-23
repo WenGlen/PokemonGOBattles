@@ -20,34 +20,48 @@ export interface CupRules {
   banned: string[];
   /** 能不能用超級進化 */
   mega: boolean;
-  /** 推薦要不要包含暗影。只管推薦，遭遇名單裡的暗影照算 */
+  /** 要不要包含暗影，推薦和遭遇名單都算 */
   shadow: boolean;
 }
 
+/** 遭遇名單上限。再多就不是「常」遭遇，表格也放不下那麼多欄 */
+export const MAX_FOES = 12;
+
 export const NO_RULES: CupRules = { types: [], noTypes: [], banned: [], mega: false, shadow: true };
+
+/** 官方排定的一個盃 */
+export interface CupPreset {
+  /** 介紹頁的網址：/cup/<slug>。上線後不要改，搜尋引擎和別人貼的連結都認這個 */
+  slug: string;
+  name: string;
+  /** 開始與結束，官網寫的太平洋時間 13:00 */
+  from: string;
+  to: string;
+  rules: CupRules;
+}
 
 /**
  * 現成的規則，點一下就套用，套完照樣可以改。照賽程先後排。
  * 出處：https://pokemongo.com/zh-Hant/news/go-battle-league-daydream-destinations
  */
-export const PRESETS: { name: string; rules: CupRules }[] = [
+export const PRESETS: CupPreset[] = [
   {
-    name: '假日盃',
+    slug: 'holiday', name: '假日盃', from: '2026-12-15T13:00-08:00', to: '2026-12-29T13:00-08:00',
     rules: { types: ['electric', 'flying', 'ghost', 'grass', 'ice', 'normal'], noTypes: [], banned: [], mega: false, shadow: true },
   },
   {
-    name: '格鬥盃',
+    slug: 'fighting', name: '格鬥盃', from: '2027-01-05T13:00-08:00', to: '2027-01-12T13:00-08:00',
     rules: { types: ['fighting'], noTypes: ['flying', 'psychic', 'ghost'], banned: [], mega: false, shadow: true },
   },
   {
-    name: '叢林盃',
+    slug: 'jungle', name: '叢林盃', from: '2027-01-12T13:00-08:00', to: '2027-01-19T13:00-08:00',
     rules: {
       types: ['normal', 'grass', 'electric', 'bug', 'flying', 'poison', 'ground', 'dark'],
       noTypes: [], banned: [], mega: false, shadow: true,
     },
   },
   {
-    name: 'GO Championship 盃',
+    slug: 'go-championship', name: 'GO Championship 盃', from: '2027-02-09T13:00-08:00', to: '2027-02-23T13:00-08:00',
     rules: {
       types: ['electric', 'rock', 'poison', 'ice', 'dark'],
       noTypes: ['grass', 'ground', 'fighting', 'steel', 'fairy'],
@@ -63,7 +77,7 @@ export const PRESETS: { name: string; rules: CupRules }[] = [
 
 /**
  * 兩組規則是不是同一個盃。
- * 勾選的先後不影響；要不要推薦暗影是個人選擇，不算盃的規則。
+ * 勾選的先後不影響；要不要包含暗影是個人選擇，不算盃的規則。
  */
 export function sameCup(a: CupRules, b: CupRules): boolean {
   const key = (r: CupRules) => [r.types, r.noTypes, r.banned].map((x) => [...x].sort().join()).join('|') + r.mega;
@@ -80,14 +94,11 @@ export const isMega = (p: PokemonData): boolean =>
 /** 這一隻能不能參加這個盃 */
 export function isEligible(p: PokemonData, rules: CupRules): boolean {
   if (!rules.mega && isMega(p)) return false;
+  if (!rules.shadow && p.shadow) return false;
   if (rules.types.length && !p.types.some((t) => rules.types.includes(t))) return false;
   if (p.types.some((t) => rules.noTypes.includes(t))) return false;
   return !rules.banned.includes(baseId(p.id));
 }
-
-/** 這一隻能不能被推薦：符合規則，而且沒有被「不含暗影」排除 */
-export const isCandidate = (p: PokemonData, rules: CupRules): boolean =>
-  isEligible(p, rules) && (rules.shadow || !p.shadow);
 
 /* ── 招式 ──────────────────────────────────────────── */
 

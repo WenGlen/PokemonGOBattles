@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useMemo, useState, type UIEvent } from 'react';
 import Combo from '@/components/Combo';
 import { CaretIcon, PokemonIcon, TypeIcon } from '@/components/Icon';
+import CupTeam from '@/components/CupTeam';
 import MoveNums from '@/components/MoveNums';
 import MovePicker from '@/components/MovePicker';
 import ShareLink, { StaleNote } from '@/components/ShareLink';
@@ -10,13 +11,13 @@ import TypePicker from '@/components/TypePicker';
 import { ALL_TYPES } from '@/lib/analysis';
 import type { AppData, SideConfig } from '@/lib/app-data';
 import {
-  baseId, beats, cupDefaults, isCandidate, isEligible, NO_RULES, pickTeam, PRESETS, sameCup, SHIELDS, winsOf, type CupPick, type CupRules,
+  baseId, cupDefaults, isEligible, MAX_FOES, NO_RULES, pickTeam, PRESETS, sameCup, SHIELDS, winsOf, type CupPick, type CupRules,
 } from '@/lib/cup';
 import { encodeCup, writeUrl } from '@/lib/share-url';
 import { LEAGUES, type LeagueCp } from '@/lib/stats';
 import { zhName, type MoveData, type PokemonData } from '@/lib/types';
 import { track } from '@/lib/usage';
-import { MAX_FOES, useCupPicks, useCupStore } from '@/lib/use-cup';
+import { useCupPicks, useCupStore } from '@/lib/use-cup';
 
 /** 推薦一次接上幾隻 */
 const PAGE = 30;
@@ -107,7 +108,7 @@ function RulesPanel({ data, cp, rules, setRules, count }: {
 
       <div className="cup-foot">
         <div className="cup-opts">
-          <label title="只影響推薦，遭遇名單裡的暗影照算">
+          <label>
             <input type="checkbox" checked={rules.shadow} onChange={(e) => setRules({ ...rules, shadow: e.target.checked })} />
             包含暗影寶可夢
           </label>
@@ -147,7 +148,7 @@ function FoeRow({ data, p, cfg, ok, guessed, open, onToggle, onChange, onRemove 
         <button className="cup-foe-main" aria-expanded={open} title="改招式" onClick={onToggle}>
           <PokemonIcon key={p.icon} icon={p.icon} alt="" size={34} shadow={Boolean(p.shadow)} />
           <span className="cup-foe-txt">
-            <b>{zhName(p)} <CaretIcon open={open} size={11} /></b>
+            <b>{zhName(p)} {p.types.map((t) => <TypeIcon key={t} type={t} size={15} />)} <CaretIcon open={open} size={11} /></b>
             <span>
               {moves([cfg.fast, ...cfg.charged]).map((m) => (
                 <span key={m.id} className="cup-mv"><TypeIcon type={m.type} size={13} />{zhName(m)}</span>
@@ -188,41 +189,6 @@ function FoeRow({ data, p, cfg, ok, guessed, open, onToggle, onChange, onRemove 
         </div>
       )}
     </li>
-  );
-}
-
-/** 推薦隊伍：互補的三隻，和各自打得贏誰 */
-function TeamCards({ data, team, foes }: { data: AppData; team: CupPick[]; foes: PokemonData[] }) {
-  const icons = (list: PokemonData[]) => list.map((p) => (
-    <PokemonIcon key={p.id} icon={p.icon} alt={zhName(p)} size={24} shadow={Boolean(p.shadow)} />
-  ));
-  const hard = foes.filter((_, j) => !team.some((x) => beats(x.vs[j])));
-  return (
-    <>
-      <ul className="cup-team">
-        {team.map((x) => {
-          const won = foes.filter((_, j) => beats(x.vs[j]));
-          return (
-            <li key={x.p.id}>
-              <PokemonIcon icon={x.p.icon} alt="" size={44} shadow={Boolean(x.p.shadow)} />
-              <div className="cup-foe-txt">
-                <b>{zhName(x.p)}</b>
-                <span>
-                  {[x.cfg.fast, ...x.cfg.charged].map((id) => data.moveById.get(id ?? '')).filter((m) => m !== undefined).map((m) => (
-                    <span key={m.id} className="cup-mv"><TypeIcon type={m.type} size={12} />{zhName(m)}</span>
-                  ))}
-                </span>
-                {x.guessed && <small>招式推估</small>}
-                {won.length > 0 && (
-                  <span className="cup-won" title="0、1、2 盾三場贏兩場以上">打得贏 {icons(won)}</span>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      {hard.length > 0 && <p className="cup-won cup-hard">三隻都不好打 {icons(hard)}</p>}
-    </>
   );
 }
 
@@ -342,8 +308,6 @@ export default function CupTab({ data, cp }: { data: AppData; cp: LeagueCp }) {
 
   /** 符合規則的全部寶可夢，照一般聯盟排名排（只影響選單順序，不影響推薦） */
   const eligible = useMemo(() => data.listFor(cp).filter((p) => isEligible(p, rules)), [data, cp, rules]);
-  /** 會拿去算的候選 */
-  const pool = useMemo(() => eligible.filter((p) => isCandidate(p, rules)), [eligible, rules]);
 
   /** 名單裡還查得到的那幾隻。資料每天更新，學不會的舊招式換回預設 */
   const rows = useMemo(() => foes.flatMap((f) => {
@@ -363,11 +327,11 @@ export default function CupTab({ data, cp }: { data: AppData; cp: LeagueCp }) {
     return eligible.filter((p) => !has.has(p.id));
   }, [eligible, foes]);
 
-  const { result, progress } = useCupPicks(data, cp, pool, active);
+  const { result, progress } = useCupPicks(data, cp, eligible, active);
 
   // 新的一份還在算時先留著上一份，但不符合新規則的馬上拿掉
   const fresh = result?.cp === cp ? result : null;
-  const picks = useMemo(() => fresh?.picks.filter((x) => isCandidate(x.p, rules)) ?? [], [fresh, rules]);
+  const picks = useMemo(() => fresh?.picks.filter((x) => isEligible(x.p, rules)) ?? [], [fresh, rules]);
   const vsMons = useMemo(() => fresh?.foes.map((f) => data.monById.get(f.id)!) ?? [], [fresh, data]);
 
   const league = LEAGUES.find((l) => l.cp === cp)!.name;
@@ -389,7 +353,7 @@ export default function CupTab({ data, cp }: { data: AppData; cp: LeagueCp }) {
       )}
       {stale && <StaleNote />}
 
-      <RulesPanel data={data} cp={cp} rules={rules} setRules={setRules} count={pool.length} />
+      <RulesPanel data={data} cp={cp} rules={rules} setRules={setRules} count={eligible.length} />
 
       <section className="cup-card">
         <div className="blk-head">
@@ -431,7 +395,7 @@ export default function CupTab({ data, cp }: { data: AppData; cp: LeagueCp }) {
             <ShareLink from="cup" />
           </div>
           <div className={progress !== null ? 'cup-stale' : undefined}>
-            <TeamCards data={data} team={team} foes={vsMons} />
+            <CupTeam team={team} foes={vsMons} moveById={data.moveById} />
           </div>
         </section>
       )}
@@ -442,11 +406,11 @@ export default function CupTab({ data, cp }: { data: AppData; cp: LeagueCp }) {
           {progress !== null && <span className="cup-n" role="status">計算中 {pct(progress)}</span>}
         </div>
 
-        {!pool.length && <div className="tbl-empty">沒有寶可夢符合規則，請放寬條件</div>}
-        {pool.length > 0 && !rows.length && (
+        {!eligible.length && <div className="tbl-empty">沒有寶可夢符合規則，請放寬條件</div>}
+        {eligible.length > 0 && !rows.length && (
           <div className="tbl-empty">先加幾隻常遭遇的寶可夢</div>
         )}
-        {pool.length > 0 && rows.length > 0 && !active.length && (
+        {eligible.length > 0 && rows.length > 0 && !active.length && (
           <div className="tbl-empty">名單裡的寶可夢都不符合規則</div>
         )}
 

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ALL_TYPES } from './analysis';
 import type { AppData, SideConfig } from './app-data';
 import {
-  byRate, cupDefaults, matchup, NO_RULES, toPick,
+  byRate, cupDefaults, matchup, MAX_FOES, NO_RULES, toPick,
   type CupPick, type CupRules, type Ratings,
 } from './cup';
 import { encodeCup, readCup } from './share-url';
@@ -14,9 +14,6 @@ import type { Loadout, PokemonData } from './types';
 /* ── 存在這台裝置 ──────────────────────────────────── */
 
 const KEY = 'pogo-cup-v1';
-
-/** 遭遇名單上限。再多就不是「常」遭遇，表格也放不下那麼多欄 */
-export const MAX_FOES = 12;
 
 interface Saved {
   rules: CupRules;

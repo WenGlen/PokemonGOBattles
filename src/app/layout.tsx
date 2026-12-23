@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { SITE } from '@/lib/site';
 import './globals.css';
 
 const TITLE = 'Pokémon GO 對戰表';
@@ -8,8 +9,8 @@ const DESCRIPTION = '算清楚誰克誰、什麼時候出招。照 2026-06-23 �
 const CF_BEACON_TOKEN = '9e483875383e4a85b8d31daaef913093';
 
 export const metadata: Metadata = {
-  // 預覽圖一定要是完整網址，換網域時改這裡
-  metadataBase: new URL('https://pokemongobattles.glenwen.workers.dev'),
+  // 預覽圖一定要是完整網址
+  metadataBase: new URL(SITE),
   title: TITLE,
   description: DESCRIPTION,
   // 刻意不設 og:url：設成首頁的話，有些平台會把每一條對戰連結都當成首頁
