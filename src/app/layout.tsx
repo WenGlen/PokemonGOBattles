@@ -16,6 +16,8 @@ export const metadata: Metadata = {
   // 刻意不設 og:url：設成首頁的話，有些平台會把每一條對戰連結都當成首頁
   openGraph: { type: 'website', locale: 'zh_TW', siteName: TITLE, title: TITLE, description: DESCRIPTION },
   twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION },
+  // Google Search Console 的網站擁有者驗證，拿掉就會失去驗證。會公開在原始碼裡，不是密鑰
+  verification: { google: 'u8gEZ30kAsnsN5T-4MeF-o-KF6l3aNftErOAw77JXy4' },
   applicationName: 'Pokémon GO 對戰表',
   authors: [{ name: 'Glen Wen' }],
 };
