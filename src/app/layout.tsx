@@ -17,7 +17,8 @@ export const metadata: Metadata = {
   openGraph: { type: 'website', locale: 'zh_TW', siteName: TITLE, title: TITLE, description: DESCRIPTION },
   twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION },
   // Google Search Console 的網站擁有者驗證，拿掉就會失去驗證。會公開在原始碼裡，不是密鑰
-  verification: { google: 'u8gEZ30kAsnsN5T-4MeF-o-KF6l3aNftErOAw77JXy4' },
+  // 每個 Google 帳號一組
+  verification: { google: ['puutfk5Y_9R3V-BWf5dItrtEM1IFPg4l1x3eaoHsVIE', 'u8gEZ30kAsnsN5T-4MeF-o-KF6l3aNftErOAw77JXy4'] },
   applicationName: 'Pokémon GO 對戰表',
   authors: [{ name: 'Glen Wen' }],
 };
