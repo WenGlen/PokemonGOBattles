@@ -17,6 +17,9 @@ function query(): URLSearchParams {
   return new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
 }
 
+/** 推薦頁的參數：第一隊的第一隻要換成誰 */
+export const LEAD = 'lead';
+
 /** @param key 參數名稱 */
 export function readParam(key: string): string | null {
   return query().get(key);

@@ -1,15 +1,18 @@
 'use client';
 
+import { useState } from 'react';
 import Combo from '@/components/Combo';
 import MovePicker from '@/components/MovePicker';
-import { PokemonIcon, TypeIcon } from '@/components/Icon';
+import { CaretIcon, PokemonIcon, TypeIcon } from '@/components/Icon';
 import type { AppData, SideConfig } from '@/lib/app-data';
+import { useNarrow } from '@/lib/modal';
 import { battleStats, suggestedBuild, type LeagueCp } from '@/lib/stats';
 import { zhName, type MoveData } from '@/lib/types';
 
 /**
  * 一隻寶可夢的設定面板：選隻、選招、選盾。
  * 模擬器的兩側與對戰組合表的三隻都用這個，免得兩邊各做一套。
+ * 手機上先收成一行，點了才展開，不然結果會被幾張卡推到很下面。
  *
  * @param title 面板標題
  * @param cls 額外的 class，用來上我方／對手的顏色
@@ -27,8 +30,26 @@ export default function SidePanel({
   compact?: boolean;
   onRemove?: () => void;
 }) {
+  const narrow = useNarrow();
+  const [open, setOpen] = useState(false);
   const p = data.monById.get(cfg.id);
   if (!p) return null;
+
+  if (narrow && !open) {
+    const moves = [cfg.fast, ...cfg.charged].map((id) => data.moveById.get(id ?? '')).filter(Boolean) as MoveData[];
+    return (
+      <button type="button" className={`panel fold${cls ? ' ' + cls : ''}`} aria-expanded={false} onClick={() => setOpen(true)}>
+        <PokemonIcon key={p.icon} icon={p.icon} alt="" size={44} shadow={Boolean(p.shadow)} />
+        <span className="fold-txt">
+          <small>{title} · {cfg.shields} 盾</small>
+          <b>{zhName(p)} {p.types.map((t) => <TypeIcon key={t} type={t} size={15} />)}</b>
+          <span>{moves.map((m) => <span key={m.id} className="cup-mv"><TypeIcon type={m.type} size={12} />{zhName(m)}</span>)}</span>
+        </span>
+        <span className="fold-go">更改 <CaretIcon open={false} size={12} /></span>
+      </button>
+    );
+  }
+
   const build = suggestedBuild(p, cp);
   const st = battleStats(p.stats, build.ivs, build.level, Boolean(p.shadow));
 
@@ -41,6 +62,7 @@ export default function SidePanel({
         <div className="panel-idtxt">
           <h2>
             {title}
+            {narrow && <button type="button" className="fold-x" aria-expanded onClick={() => setOpen(false)}>收合</button>}
             {onRemove && <button className="panel-x" onClick={onRemove} title="移除">×</button>}
           </h2>
           <Combo list={data.listFor(cp)} value={cfg.id} onChange={(id) => set(data.defaultsFor(id, cp))} showPic={false} />

@@ -91,6 +91,13 @@ export const baseId = (id: string): string => id.replace(/_shadow$/, '');
 export const isMega = (p: PokemonData): boolean =>
   Boolean(p.tags?.some((t) => t === 'mega' || t === 'supermega'));
 
+/**
+ * 是不是同一種，或在同一條進化線上（小拳石和隆隆岩）。
+ * 同一隻進化出來的不同分支不算，水伊布和月亮伊布可以同隊。
+ */
+export const isKin = (a: PokemonData, b: PokemonData): boolean =>
+  a.dex === b.dex || Boolean(a.pre?.includes(b.dex) || b.pre?.includes(a.dex));
+
 /** 這一隻能不能參加這個盃 */
 export function isEligible(p: PokemonData, rules: CupRules): boolean {
   if (!rules.mega && isMega(p)) return false;
@@ -220,7 +227,7 @@ const TEAM_PER_FOE = 4;
  * 2. 一樣多就看第二會打的，主力倒了還有人能接
  * 3. 再一樣就看三隻的平均評分
  *
- * 同一種（圖鑑編號相同）不重複；超級進化最多一隻。
+ * 同一種或同一條進化線不重複；超級進化最多一隻。
  *
  * @param picks 已照勝率排好的推薦
  * @param lead 指定第一隻，只挑另外兩隻
@@ -238,10 +245,10 @@ export function pickTeam(picks: CupPick[], lead?: CupPick): CupPick[] | null {
   });
 
   const rest = [...pool].sort(byRate);
-  const list = lead ? [lead, ...rest.filter((x) => x.p.dex !== lead.p.dex)] : rest;
+  const list = lead ? [lead, ...rest.filter((x) => !isKin(x.p, lead.p))] : rest;
   const wins = list.map((x) => x.vs.map(winsOf));
   const mega = list.map((x) => isMega(x.p));
-  const clash = (a: number, b: number) => list[a].p.dex === list[b].p.dex || (mega[a] && mega[b]);
+  const clash = (a: number, b: number) => isKin(list[a].p, list[b].p) || (mega[a] && mega[b]);
 
   let best: [number, number, number] | null = null;
   let top = -Infinity;
@@ -271,7 +278,7 @@ export function pickTeam(picks: CupPick[], lead?: CupPick): CupPick[] | null {
 export const TEAMS = 3;
 
 /**
- * 連挑幾隊，隊與隊之間不重複（同一種也不行）。
+ * 連挑幾隊，隊與隊之間不重複（同一種、同一條進化線也不行）。
  *
  * @param picks 已照勝率排好的推薦
  * @returns 強的在前；剩下的湊不出一隊就提早停
@@ -283,8 +290,20 @@ export function pickTeams(picks: CupPick[], count = TEAMS): CupPick[][] {
     const team = pickTeam(left);
     if (!team) break;
     teams.push(team);
-    const used = new Set(team.map((x) => x.p.dex));
-    left = left.filter((x) => !used.has(x.p.dex));
+    left = left.filter((x) => !team.some((y) => isKin(x.p, y.p)));
   }
   return teams;
+}
+
+/**
+ * 換掉第 i 隊的第一隻，配最合的兩隻。
+ *
+ * @param teams 目前的幾隊
+ * @param pool 隊友候選，已照勝率排好
+ * @returns 湊不出來就 null
+ */
+export function swapLead(teams: CupPick[][], i: number, lead: CupPick, pool: CupPick[]): CupPick[] | null {
+  // 別隊的第一隻也是牠，就避開那隊的隊友，不然兩隊會一模一樣
+  const taken = new Set(teams.flatMap((t, j) => (j !== i && t[0].p.dex === lead.p.dex ? t.map((x) => x.p.dex) : [])));
+  return pickTeam(pool.filter((x) => !taken.has(x.p.dex)), lead);
 }

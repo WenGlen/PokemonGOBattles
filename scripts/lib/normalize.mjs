@@ -182,6 +182,19 @@ export function normalizeBundle(gm, zh, icon = null) {
   const shadowSet = new Set(gm.shadowPokemon ?? []);
   const usedMoves = new Set();
 
+  /** 進化前那幾隻的圖鑑編號，從最近的往回列。未上線的也要查，中間斷掉就接不到最前面 */
+  const bySpecies = new Map((gm.pokemon ?? []).map((p) => [p.speciesId, p]));
+  const ancestors = (p) => {
+    const out = new Set();
+    for (let id = p.family?.parent; id;) {
+      const q = bySpecies.get(id) ?? bySpecies.get(id.replace(/_shadow$/, ''));
+      if (!q || out.has(q.dex)) break;
+      if (q.dex !== p.dex) out.add(q.dex);
+      id = q.family?.parent;
+    }
+    return out.size ? [...out] : undefined;
+  };
+
   const pokemon = mons.map((p) => {
     (p.fastMoves ?? []).forEach((m) => usedMoves.add(m));
     (p.chargedMoves ?? []).forEach((m) => usedMoves.add(m));
@@ -202,6 +215,7 @@ export function normalizeBundle(gm, zh, icon = null) {
       /** 可以暗影化，但這一筆是普通型態 */
       shadowEligible: shadowSet.has(p.speciesId) || undefined,
       tags: p.tags?.length ? p.tags : undefined,
+      pre: ancestors(p),
     };
   });
 

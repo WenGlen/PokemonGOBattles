@@ -10,6 +10,8 @@ import {
   type RadarContext, type RadarValues, type RoleTag, type TagContext,
 } from '@/lib/analysis';
 import type { AppData } from '@/lib/app-data';
+import { teamPageUrl } from '@/lib/guides';
+import type { LeagueCp } from '@/lib/stats';
 import { zhName, type MoveData, type PokemonData } from '@/lib/types';
 
 /**
@@ -65,8 +67,9 @@ function MoveRow({ m, rec, on, onPick, onHover }: {
  * 滑過或點右下任何一招，克制表的外框就換成那一招打出去的倍率——
  * 底色講防守、外框講攻擊，兩件事同時看得到，不用切換。
  */
-export default function PokemonDetail({ p, data, ctx, radarCtx, compare, st, onClose }: {
+export default function PokemonDetail({ p, cp, data, ctx, radarCtx, compare, st, onClose }: {
   p: PokemonData;
+  cp: LeagueCp;
   data: AppData;
   ctx: TagContext;
   radarCtx: RadarContext;
@@ -124,10 +127,13 @@ export default function PokemonDetail({ p, data, ctx, radarCtx, compare, st, onC
                 ))}
               </div>
               {/* 名次貼齊頭像的下緣，跟屬性之間自然留出一段距離 */}
-              <div className="pd-rank" title="pvpoke 在這個聯盟的總排名與評分">
-                {st.rank === null
-                  ? <span className="dim">未上榜</span>
-                  : <>第 <b>{st.rank}</b> 名{st.score !== null && <small>· {st.score.toFixed(1)} 分</small>}</>}
+              <div className="pd-foot">
+                <div className="pd-rank" title="pvpoke 在這個聯盟的總排名與評分">
+                  {st.rank === null
+                    ? <span className="dim">未上榜</span>
+                    : <>第 <b>{st.rank}</b> 名{st.score !== null && <small>· {st.score.toFixed(1)} 分</small>}</>}
+                </div>
+                <a className="pd-team" href={teamPageUrl(cp, p.id)}>用牠組隊</a>
               </div>
             </div>
           </div>

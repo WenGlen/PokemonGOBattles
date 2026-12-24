@@ -144,7 +144,7 @@ export default function TypeTab({ data, cp, box }: { data: AppData; cp: LeagueCp
         </div>
       </section>
 
-      <MonDeck deck={deck} data={data} tagCtx={tagCtx} radarCtx={radarCtx} onClose={toggle} />
+      <MonDeck deck={deck} cp={cp} data={data} tagCtx={tagCtx} radarCtx={radarCtx} onClose={toggle} />
 
       <div className="tbl-wrap">
         <div className="tbl-bar">

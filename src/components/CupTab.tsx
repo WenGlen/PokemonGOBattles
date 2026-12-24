@@ -3,15 +3,15 @@
 import { Fragment, useEffect, useMemo, useState, type UIEvent } from 'react';
 import Combo from '@/components/Combo';
 import { CaretIcon, PokemonIcon, TypeIcon } from '@/components/Icon';
-import CupTeam from '@/components/CupTeam';
 import MoveNums from '@/components/MoveNums';
 import MovePicker from '@/components/MovePicker';
 import ShareLink, { StaleNote } from '@/components/ShareLink';
+import TeamBlock from '@/components/TeamBlock';
 import TypePicker from '@/components/TypePicker';
 import { ALL_TYPES } from '@/lib/analysis';
 import type { AppData, SideConfig } from '@/lib/app-data';
 import {
-  baseId, cupDefaults, isEligible, MAX_FOES, NO_RULES, pickTeam, PRESETS, sameCup, SHIELDS, winsOf, type CupPick, type CupRules,
+  baseId, cupDefaults, isEligible, MAX_FOES, NO_RULES, pickTeams, PRESETS, sameCup, SHIELDS, swapLead, winsOf, type CupPick, type CupRules,
 } from '@/lib/cup';
 import { encodeCup, writeUrl } from '@/lib/share-url';
 import { LEAGUES, type LeagueCp } from '@/lib/stats';
@@ -339,7 +339,17 @@ export default function CupTab({ data, cp }: { data: AppData; cp: LeagueCp }) {
 
   const league = LEAGUES.find((l) => l.cp === cp)!.name;
   const best = picks[0];
-  const team = useMemo(() => pickTeam(picks), [picks]);
+  const initial = useMemo(() => pickTeams(picks), [picks]);
+  /** 第幾隊的第一隻換成誰。加減對手還留著，只是隊友重配 */
+  const [leads, setLeads] = useState<Record<number, string>>({});
+  const teams = useMemo(() => Object.entries(leads).reduce((list, [k, id]) => {
+    const i = Number(k);
+    const lead = picks.find((x) => x.p.id === id);
+    // 換規則後不能參賽、或換回原本那隻，就用原本的隊伍
+    const team = lead && list[i] && id !== list[i][0].p.id ? swapLead(list, i, lead, picks) : null;
+    return team ? list.map((t, j) => (j === i ? team : t)) : list;
+  }, initial), [initial, leads, picks]);
+  const leadList = useMemo(() => picks.map((x) => x.p), [picks]);
   /** 連結裡有寶可夢或招式已經不在資料裡 */
   const stale = shared && (rows.length < foes.length || rows.some((r) => !r.valid));
 
@@ -382,14 +392,19 @@ export default function CupTab({ data, cp }: { data: AppData; cp: LeagueCp }) {
         )}
       </section>
 
-      {active.length > 0 && team && (
+      {active.length > 0 && teams.length > 0 && (
         <section className="blk cup-card">
           <div className="blk-head">
             <h3>推薦隊伍</h3>
             <ShareLink from="cup" />
           </div>
           <div className={progress !== null ? 'cup-stale' : undefined}>
-            <CupTeam team={team} foes={vsMons} moveById={data.moveById} />
+            {teams.map((team, i) => (
+              <TeamBlock
+                key={i} n={i + 1} team={team} foes={vsMons} moveById={data.moveById} list={leadList}
+                onLead={(id) => { track('team', id, cp); setLeads({ ...leads, [i]: id }); }}
+              />
+            ))}
           </div>
         </section>
       )}

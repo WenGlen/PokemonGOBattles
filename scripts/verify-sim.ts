@@ -276,6 +276,10 @@ console.log('\n── C. 屬性相剋的分桶 ──');
     led?.[0].p.id === 'mimikyu' && led[0].vs[0][0] === 900
     && led.slice(1).map((x) => x.p.id).sort().join() === 'azumarill,swampert');
 
+  t('推薦隊伍：同一條進化線不同隊，不同分支可以',
+    ids([pick('geodude', '1111'), pick('graveler', '1111'), pick('golem', '1111'), pick('umbreon', '1000')]) === undefined
+    && ids([pick('vaporeon', '1100'), pick('umbreon', '0011'), pick('mimikyu', '1000')]) === 'mimikyu,umbreon,vaporeon');
+
   const cupLink = {
     rules: { ...PRESETS[3].rules, shadow: false },
     foes: [{ id: 'umbreon', fast: 'SNARL', charged: ['FOUL_PLAY', 'LAST_RESORT'] as [string, string], shields: 1 },

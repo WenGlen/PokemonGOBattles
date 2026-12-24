@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-24T00:39:56.758Z",
+  "fetchedAt": "2026-12-24T13:50:05.845Z",
   "gamemasterTimestamp": "2026-12-23 01:49:20",
   "source": {
     "url": "https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/gamemaster.min.json",
@@ -38,7 +38,7 @@
     {
       "name": "資料夠新（≤14 天）",
       "ok": true,
-      "detail": "距今 1.0 天"
+      "detail": "距今 1.5 天"
     },
     {
       "name": "寶可夢數量合理",

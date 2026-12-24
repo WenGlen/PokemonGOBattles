@@ -86,7 +86,7 @@ export default function PokemonTable({ data, cp, box }: { data: AppData; cp: Lea
 
   return (
     <>
-      <MonDeck deck={deck} data={data} tagCtx={tagCtx} radarCtx={radarCtx} onClose={toggle} />
+      <MonDeck deck={deck} cp={cp} data={data} tagCtx={tagCtx} radarCtx={radarCtx} onClose={toggle} />
 
       <div className="tbl-wrap">
         <div className="tbl-bar">

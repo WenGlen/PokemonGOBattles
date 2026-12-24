@@ -1,4 +1,5 @@
 import { PRESETS, type CupPreset } from './cup';
+import { LEAD } from './share-url';
 import type { LeagueCp } from './stats';
 
 /**
@@ -10,6 +11,10 @@ export const LEAGUE_PAGES: { slug: string; cp: LeagueCp; name: string; ball: 'gr
   { slug: 'ultra', cp: 2500, name: '高級聯盟', ball: 'ultra' },
   { slug: 'master', cp: 10000, name: '大師聯盟', ball: 'master' },
 ];
+
+/** 某聯盟的推薦頁，第一隊的第一隻直接換成指定的那一隻 */
+export const teamPageUrl = (cp: LeagueCp, id: string): string =>
+  `/league/${LEAGUE_PAGES.find((l) => l.cp === cp)!.slug}?${LEAD}=${id}`;
 
 /** 現在正在進行的盃，沒有就回 undefined */
 export function activeCup(now = Date.now()): CupPreset | undefined {

@@ -1,11 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import Combo from '@/components/Combo';
-import CupTeam from '@/components/CupTeam';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import TeamBlock from '@/components/TeamBlock';
 import { loadAppData, type AppData, type SideConfig } from '@/lib/app-data';
-import { cupDefaults, isEligible, matchup, pickTeam, toPick, type CupPick, type CupRules, type Ratings } from '@/lib/cup';
-import { encodeSide } from '@/lib/share-url';
+import { cupDefaults, isEligible, matchup, swapLead, toPick, type CupPick, type CupRules, type Ratings } from '@/lib/cup';
+import { encodeSide, LEAD, readParam } from '@/lib/share-url';
 import type { LeagueCp } from '@/lib/stats';
 import type { Loadout, MoveData, PokemonData } from '@/lib/types';
 import { track } from '@/lib/usage';
@@ -19,6 +18,7 @@ export interface Mate {
 
 /**
  * 介紹頁的推薦隊伍。第一隻可以換成自己有的，後面兩隻跟著重配。
+ * 網址帶 lead 就直接把第一隊換成那一隻（詳情卡的「用牠組隊」）。
  *
  * @param foes 熱門對手，順序同 mates 的 vs
  * @param moves 一開始那幾隊用到的招式
@@ -63,39 +63,46 @@ export default function GuideTeams({ cp, teams: initial, foes, foeCfgs, mates, m
     if (!mine || rivals.includes(null)) return;
     const lead = toPick({ p, cfg, guessed }, (rivals as Loadout[]).map((f) => matchup(mine, f)));
 
-    // 別隊的第一隻也是牠，就避開那隊的隊友，不然兩隊會一模一樣
-    const taken = new Set(teams.flatMap((t, j) => (j !== i && t[0].p.dex === p.dex ? t.map((x) => x.p.dex) : [])));
     const pool = mates.flatMap((m) => {
       const mon = data.monById.get(m.cfg.id);
-      return mon && !taken.has(mon.dex) ? [toPick({ p: mon, cfg: m.cfg, guessed: m.guessed }, m.vs)] : [];
+      return mon ? [toPick({ p: mon, cfg: m.cfg, guessed: m.guessed }, m.vs)] : [];
     });
-    const team = pickTeam(pool, lead);
+    const team = swapLead(teams, i, lead, pool);
     if (team) put(team);
   }
+
+  /** 網址指定的那一隻，配好就清掉。建置時產生的 HTML 不知道網址，所以掛載後才讀 */
+  const [wanted, setWanted] = useState<string | null>(null);
+  const box = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const id = readParam(LEAD);
+    if (!id) return;
+    setWanted(id);
+    box.current?.scrollIntoView();
+    loadAppData().then(setData, () => setWanted(null));
+  }, []);
+  useEffect(() => {
+    if (!data || !wanted) return;
+    if (list?.some((p) => p.id === wanted)) changeLead(0, wanted);
+    setWanted(null);
+    // changeLead 每次 render 都是新的，這裡只在資料到了的那一刻跑一次
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, wanted]);
 
   /** 把一隊帶到「隊伍」分頁 */
   const teamUrl = (team: CupPick[]) =>
     `/?${new URLSearchParams({ cp: String(cp), ...Object.fromEntries(team.map((x, i) => [`t${i + 1}`, encodeSide(x.cfg)])) })}#team`;
 
   return (
-    <section className="cup-card">
+    <section className={`cup-card${wanted ? ' cup-stale' : ''}`} ref={box} aria-busy={wanted !== null}>
       <h2>推薦隊伍</h2>
       {teams.map((team, i) => (
-        <div key={i} className="lg-team">
-          <div className="lg-team-head">
-            <h3>第 {i + 1} 隊</h3>
-            {/* 那個分頁是拿一般聯盟的對手來算，有參賽限制的盃不適用 */}
-            {!rules && <a className="share-btn" href={teamUrl(team)}>看這隊的弱點</a>}
-          </div>
-          <CupTeam
-            team={team} foes={foes} moveById={moveById}
-            lead={(
-              <div className="lg-lead" onPointerEnter={prepare} onFocus={prepare}>
-                <Combo list={list ?? [team[0].p]} value={team[0].p.id} onChange={(id) => changeLead(i, id)} showPic={false} />
-              </div>
-            )}
-          />
-        </div>
+        <TeamBlock
+          key={i} n={i + 1} team={team} foes={foes} moveById={moveById}
+          list={list} onLead={(id) => changeLead(i, id)} onTouch={prepare}
+          // 那個分頁是拿一般聯盟的對手來算，有參賽限制的盃不適用
+          action={!rules && <a className="share-btn" href={teamUrl(team)}>看這隊的弱點</a>}
+        />
       ))}
     </section>
   );

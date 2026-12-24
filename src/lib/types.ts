@@ -18,6 +18,8 @@ export interface PokemonData {
   shadow?: boolean;
   shadowEligible?: boolean;
   tags?: string[];
+  /** 進化前那幾隻的圖鑑編號；沒有進化前就沒有這一欄 */
+  pre?: number[];
 }
 
 /** 一個招式的靜態資料 */

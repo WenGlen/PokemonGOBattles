@@ -773,6 +773,7 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 /* 卡片放在表格上面、不在捲動區裡，所以翻表的時候卡片不會跟著跑掉 */
 .pd-deckwrap { margin-bottom: 14px; scroll-margin-top: 12px; }
 .pd-deck { display: grid; gap: 12px; }
+.pd-deck > .pd { scroll-margin-top: 12px; }
 @media (min-width: 1000px) { .pd-deck.two { grid-template-columns: 1fr 1fr; } }
 
 .pd {
@@ -807,14 +808,22 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 .pd-ty { display: flex; gap: 5px; flex-wrap: wrap; }
 .pd-ty .chip { font-size: 11.5px; padding: 2px 9px 2px 5px; }
 .pd-rank {
-  /* 直排的 flex 項目預設會撐滿整欄寬，膠囊要自己收回內容寬；
-     margin-top:auto 把它頂到頭像的下緣 */
-  display: inline-flex; align-self: flex-start; align-items: baseline; gap: 4px; margin-top: auto;
+  display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap;
   padding: 3px 12px; border-radius: 999px; font-size: 11.5px; color: var(--muted);
   background: var(--surface-2); border: 1px solid var(--line);
 }
 .pd-rank b { font-size: 16px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
 .pd-rank small { font-size: 11px; }
+/* 名次與「用牠組隊」同一排、一樣高；margin-top:auto 把這排頂到頭像的下緣 */
+.pd-foot { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin-top: auto; padding-top: 6px; }
+.pd-team {
+  position: relative; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 8px;
+  border: 1px solid var(--accent); background: var(--surface-solid); color: var(--accent);
+  font-size: 12px; font-weight: 600; white-space: nowrap; text-decoration: none; transition: .12s;
+}
+.pd-team:hover { background: var(--accent); color: var(--on-accent); }
+/* 看起來跟膠囊一樣矮，上下各多一截可以按 */
+.pd-team::after { content: ''; position: absolute; inset: -7px 0; }
 
 /* 標籤跟編號之間留寬一點，不然會黏成一團 */
 .pd-tagbox { min-width: 0; }
@@ -902,7 +911,18 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
   .pd-top > .tm { order: 3; margin-top: 0; }
   .pd-cols > .pd-col:last-child { order: 4; }
   /* 疊成一欄時 × 旁邊沒有克制表讓位，改成名字自己閃開 */
-  .pd-id { padding-right: 26px; }
+  .pd-id h3 { padding-right: 26px; }
+}
+/* 手機寬度：頭像縮小，名字、屬性、名次都留在它右邊，不會掉到下面把卡片撐高 */
+@container (max-width: 420px) {
+  .pd-head { flex-wrap: nowrap; gap: 10px; margin-bottom: 12px; }
+  .pd-head .pic, .pd-head .pic img { width: 88px !important; height: 88px !important; }
+  .pd-head .pic { flex: none; }
+  .pd-id { flex: 1; padding-top: 0; }
+  .pd-id h3 { font-size: 17px; gap: 2px 6px; }
+  .pd-rank { padding: 2px 8px; gap: 3px; }
+  .pd-rank b { font-size: 15px; }
+  .pd-team { padding: 0 8px; }
 }
 @media (max-width: 720px) {
   .pd-cols { grid-template-columns: 1fr; gap: 13px; }
@@ -1403,25 +1423,6 @@ p.cup-label { margin: 0 0 7px; }
 .picks a[aria-current] small { color: inherit; }
 @media (max-width: 720px) { .picks a { padding: 5px 9px; } }
 
-/* ── 手機：底部面板 ────────────────────────────────────
-   解析卡在手機上比螢幕還高，放在表格上面會把表推走，改成從底部滑出來 */
-dialog.sheet {
-  position: fixed; inset: auto 0 0; width: 100%; max-width: none; max-height: 88dvh;
-  margin: 0; padding: 0; border: 0; overflow: hidden;
-  border-radius: 14px 14px 0 0; background: var(--surface-solid); color: var(--text);
-  box-shadow: 0 -10px 40px rgb(43 39 32 / .22);
-  animation: sheet-up .22s ease-out;
-}
-dialog.sheet::backdrop { background: rgb(43 39 32 / .42); }
-.sheet-body { max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom); }
-.sheet .pd { background: none; border: 0; border-radius: 0; padding: 18px 16px 22px; }
-.sheet .pd + .pd { border-top: 1px solid var(--line); }
-/* 關閉鈕釘在面板上，捲到下面也按得到；卡片自己的那一顆就不用了 */
-.sheet .pd > .panel-x { display: none; }
-.sheet .sheet-x { position: absolute; top: 10px; right: 10px; z-index: 5; background: var(--surface-2); border-color: var(--line); border-radius: 8px; }
-@keyframes sheet-up { from { transform: translateY(100%); } }
-@media (prefers-reduced-motion: reduce) { dialog.sheet { animation: none; } }
-
 /* ── 手機：表格不左右捲 ────────────────────────────────
    欄位多的表在手機上一列排成兩行：認名字的那一格在上面，次要的在下面。
    表頭留著的（寶可夢、招式）跟內容用同一組欄寬，才對得齊、也還能點來排序 */
@@ -1522,4 +1523,18 @@ dialog.sheet::backdrop { background: rgb(43 39 32 / .42); }
   input:not([type='checkbox']):not([type='range']), textarea, select { font-size: 16px !important; }
   input::placeholder, textarea::placeholder { font-size: 13px; }
   .bx-iv input { width: 104px; }
+}
+
+/* 手機收起來的設定卡：整張都可以按 */
+.fold { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; text-align: left; cursor: pointer; }
+.fold > .pic { flex: none; }
+.fold-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fold-txt small { font-size: 11px; color: var(--muted); }
+.fold-txt b { font-size: 14px; font-weight: 600; }
+.fold-txt b .tic { vertical-align: -2px; margin-left: 2px; }
+.fold-txt > span { display: flex; flex-wrap: wrap; gap: 1px 9px; font-size: 11.5px; color: var(--muted); }
+.fold-go { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--accent); }
+.fold-x { margin: -10px 0 -10px auto; min-height: 40px; padding: 0 4px; border: 0; background: none; color: var(--accent); font-size: 12px; letter-spacing: 0; cursor: pointer; }
+@media (max-width: 720px) {
+  .sides { margin-bottom: 18px; }
 }
