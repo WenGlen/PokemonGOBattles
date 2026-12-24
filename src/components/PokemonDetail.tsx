@@ -131,7 +131,7 @@ export default function PokemonDetail({ p, cp, data, ctx, radarCtx, compare, st,
                 <div className="pd-rank" title="pvpoke 在這個聯盟的總排名與評分">
                   {st.rank === null
                     ? <span className="dim">未上榜</span>
-                    : <>第 <b>{st.rank}</b> 名{st.score !== null && <small>· {st.score.toFixed(1)} 分</small>}</>}
+                    : <>第 <b>{st.rank}</b> 名{st.score !== null && <small>· {st.score.toFixed(1)}<span className="unit"> 分</span></small>}</>}
                 </div>
                 <a className="pd-team" href={teamPageUrl(cp, p.id)}>用牠組隊</a>
               </div>

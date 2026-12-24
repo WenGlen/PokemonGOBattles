@@ -5,6 +5,9 @@ import { ALL_TYPES } from '@/lib/analysis';
 import { effClass, effMarks, effectiveness, TYPE_ZH } from '@/lib/typeChart';
 import { zhName, type MoveData } from '@/lib/types';
 
+/** 窄版的一個字名稱：取第一個字；「一」單獨看像一條橫線，一般改用「般」 */
+const shortName = (t: string): string => (t === 'normal' ? '般' : TYPE_ZH[t][0]);
+
 /** 外框要照哪一招畫；strong 是滑過（比選取更粗） */
 export interface AtkFocus {
   move: MoveData;
@@ -88,6 +91,7 @@ export default function TypeMatrix({ types, atk }: { types: string[]; atk: AtkFo
             >
               <TypeIcon type={t} size={16} />
               <span className="tm-name">{TYPE_ZH[t]}</span>
+              <span className="tm-name short" aria-hidden="true">{shortName(t)}</span>
               <Marks mult={def} />
               {/* 打成平手（line 是空的）就不掛，十八格都掛記號等於都沒掛 */}
               {line && hit !== null && (

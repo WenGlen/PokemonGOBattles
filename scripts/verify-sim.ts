@@ -15,7 +15,7 @@ import { suggestedBuild } from '../src/lib/stats';
 import { effBucket, effectiveness, MULT, TYPE_ZH } from '../src/lib/typeChart';
 import { defenseProfile } from '../src/lib/analysis';
 import { battleStats } from '../src/lib/stats';
-import { byRate, guessMoves, isEligible, isMega, matchup, pickTeam, PRESETS, sameCup, toPick, winsOf } from '../src/lib/cup';
+import { byRate, guessMoves, isEligible, isMega, matchup, pickTeam, PRESETS, sameCup, swapLead, teamRoles, teamsClash, toPick, winsOf } from '../src/lib/cup';
 import { encodeCup, readCup } from '../src/lib/share-url';
 
 const gm = gmJson as unknown as GameMaster;
@@ -279,6 +279,21 @@ console.log('\n── C. 屬性相剋的分桶 ──');
   t('推薦隊伍：同一條進化線不同隊，不同分支可以',
     ids([pick('geodude', '1111'), pick('graveler', '1111'), pick('golem', '1111'), pick('umbreon', '1000')]) === undefined
     && ids([pick('vaporeon', '1100'), pick('umbreon', '0011'), pick('mimikyu', '1000')]) === 'mimikyu,umbreon,vaporeon');
+
+  // 第 2 隊用掉瑪力露麗和巨沼怪，雖然最強也不能再拿來配
+  const two = [
+    [pick('melmetal', '1000'), pick('sableye', '0100'), pick('lapras', '0010')],
+    [pick('umbreon', '1111'), pick('azumarill', '1111'), pick('swampert', '1111')],
+  ];
+  const poolOf = (...list: ReturnType<typeof pick>[]) => list.sort(byRate);
+  const swapped = swapLead(two, 0, pick('mimikyu', '1000'),
+    poolOf(pick('azumarill', '1111'), pick('swampert', '1111'), pick('vaporeon', '0100'), pick('ampharos', '0010')));
+  t('推薦隊伍：換第一隻時避開別隊的隊友，候選不夠才放寬',
+    swapped !== null && !teamsClash(swapped, two[1])
+    && swapLead(two, 0, pick('mimikyu', '1000'), poolOf(pick('azumarill', '1111'), pick('swampert', '1111')))?.length === 3);
+  const roles = teamRoles([pick('mimikyu', '1100'), pick('umbreon', '0100'), pick('lapras', '0010')]);
+  t('推薦隊伍：分得出只有牠打得贏、隊友也打得贏、三隻都打不贏',
+    JSON.stringify(roles) === JSON.stringify({ each: [{ only: [0], also: [1] }, { only: [], also: [1] }, { only: [2], also: [] }], none: [3] }));
 
   const cupLink = {
     rules: { ...PRESETS[3].rules, shadow: false },

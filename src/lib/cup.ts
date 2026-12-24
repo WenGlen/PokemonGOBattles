@@ -295,15 +295,42 @@ export function pickTeams(picks: CupPick[], count = TEAMS): CupPick[][] {
   return teams;
 }
 
+/** 兩隊有沒有用到同一種或同一條進化線的 */
+export const teamsClash = (a: CupPick[], b: CupPick[]): boolean =>
+  a.some((x) => b.some((y) => isKin(x.p, y.p)));
+
 /**
  * 換掉第 i 隊的第一隻，配最合的兩隻。
+ *
+ * 隊友避開別隊用掉的，三隊才是三種選擇。第一隻是使用者指定的，跟別隊重複也照給。
  *
  * @param teams 目前的幾隊
  * @param pool 隊友候選，已照勝率排好
  * @returns 湊不出來就 null
  */
 export function swapLead(teams: CupPick[][], i: number, lead: CupPick, pool: CupPick[]): CupPick[] | null {
-  // 別隊的第一隻也是牠，就避開那隊的隊友，不然兩隊會一模一樣
-  const taken = new Set(teams.flatMap((t, j) => (j !== i && t[0].p.dex === lead.p.dex ? t.map((x) => x.p.dex) : [])));
-  return pickTeam(pool.filter((x) => !taken.has(x.p.dex)), lead);
+  const others = teams.filter((_, j) => j !== i);
+  const without = (used: CupPick[][]) => pickTeam(pool.filter((x) => !teamsClash([x], used.flat())), lead);
+  // 能參賽的太少時放寬，只避開第一隻一樣的那隊，至少兩隊不會一模一樣
+  return without(others) ?? without(others.filter((t) => t[0].p.dex === lead.p.dex));
+}
+
+/** 隊伍對每一隻對手的分工 */
+export interface TeamRoles {
+  /** 每一隻：隊上只有牠打得贏的、隊友也打得贏的，存對手的位置 */
+  each: { only: number[]; also: number[] }[];
+  /** 三隻都打不贏的對手 */
+  none: number[];
+}
+
+/** 算出一隊的分工，用來說明為什麼挑這三隻 */
+export function teamRoles(team: CupPick[]): TeamRoles {
+  const each = team.map(() => ({ only: [] as number[], also: [] as number[] }));
+  const none: number[] = [];
+  team[0].vs.forEach((_, j) => {
+    const won = team.flatMap((x, i) => (beats(x.vs[j]) ? [i] : []));
+    if (!won.length) none.push(j);
+    won.forEach((i) => each[i][won.length === 1 ? 'only' : 'also'].push(j));
+  });
+  return { each, none };
 }

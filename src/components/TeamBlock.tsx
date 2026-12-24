@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import Combo from '@/components/Combo';
 import CupTeam from '@/components/CupTeam';
-import type { CupPick } from '@/lib/cup';
+import { teamRoles, type CupPick } from '@/lib/cup';
 import type { MoveData, PokemonData } from '@/lib/types';
 
 /**
@@ -23,10 +23,11 @@ export default function TeamBlock({ n, team, foes, moveById, list, onLead, onTou
   onTouch?: () => void;
   action?: ReactNode;
 }) {
+  const won = foes.length - teamRoles(team).none.length;
   return (
     <div className="lg-team">
       <div className="lg-team-head">
-        <h3>第 {n} 隊</h3>
+        <h3>第 {n} 隊<small>打得贏 <b>{won}</b>／{foes.length} 種對手</small></h3>
         {action}
       </div>
       <CupTeam

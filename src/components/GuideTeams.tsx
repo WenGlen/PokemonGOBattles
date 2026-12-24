@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import TeamBlock from '@/components/TeamBlock';
 import { loadAppData, type AppData, type SideConfig } from '@/lib/app-data';
-import { cupDefaults, isEligible, matchup, swapLead, toPick, type CupPick, type CupRules, type Ratings } from '@/lib/cup';
+import { cupDefaults, isEligible, matchup, swapLead, teamsClash, toPick, type CupPick, type CupRules, type Ratings } from '@/lib/cup';
 import { encodeSide, LEAD, readParam } from '@/lib/share-url';
 import type { LeagueCp } from '@/lib/stats';
 import type { Loadout, MoveData, PokemonData } from '@/lib/types';
@@ -47,14 +47,14 @@ export default function GuideTeams({ cp, teams: initial, foes, foeCfgs, mates, m
     if (!data) loadAppData().then(setData, () => {});
   };
 
-  /** 換掉第 i 隊的第一隻，配最合的兩隻。換回一開始那隻就恢復原本的隊伍 */
+  /** 換掉第 i 隊的第一隻，配最合的兩隻。換回一開始那隻就恢復原本的隊伍，除非別隊已經用掉 */
   function changeLead(i: number, id: string) {
     if (!data || id === teams[i][0].p.id) return;
     const put = (team: CupPick[]) => {
       track('team', id, cp);
       setTeams(teams.map((t, j) => (j === i ? team : t)));
     };
-    if (id === initial[i][0].p.id) return put(initial[i]);
+    if (id === initial[i][0].p.id && !teams.some((t, j) => j !== i && teamsClash(t, initial[i]))) return put(initial[i]);
 
     const p = data.monById.get(id)!;
     const { cfg, guessed } = cupDefaults(data, id, cp, new Set(data.rowsFor(cp).map((r) => r.id)));
