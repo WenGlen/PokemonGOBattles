@@ -57,7 +57,7 @@ export default function DamageCalc({ data, picked, onRemove }: {
         </div>
 
         <div className="tbl-scroll full dc-list">
-          <table className="tbl">
+          <table className="tbl m-rows calc">
             <thead>
               <tr>
                 <th className="left">招式</th>
@@ -81,14 +81,14 @@ export default function DamageCalc({ data, picked, onRemove }: {
                       <span className="mv-name">{zhName(m)}</span>
                       <MoveNums m={m} ratios={false} />
                     </td>
-                    <td className={`num ef-${effClass(eff)}`} title={`×${eff.toFixed(3)}`}>
+                    <td data-label="攻擊倍率" className={`num ef-${effClass(eff)}`} title={`×${eff.toFixed(3)}`}>
                       {/* 這一欄講的是「打過去」，所以只有打得動才畫爆炸；
                           被擋下來是沒有記號的綠字，不要在攻擊欄畫盾牌 */}
                       <span className="dc-mult">
                         {effBucket(eff) > 0 && <Marks mult={eff} size={11} />}×{eff.toFixed(2)}
                       </span>
                     </td>
-                    <td className="num">
+                    <td className="num" data-label="本系加成">
                       <button
                         className={`bx-btn${on ? ' on' : ''}`}
                         aria-pressed={on}
@@ -98,13 +98,13 @@ export default function DamageCalc({ data, picked, onRemove }: {
                         {on ? '✓' : '＋'}
                       </button>
                     </td>
-                    <td className="num dc-power">{power.toFixed(1)}</td>
+                    <td className="num dc-power" data-label="有效威力">{power.toFixed(1)}</td>
                     {/* 快招沒有能量成本，所以那一格看的是每回合 */}
-                    <td className="num dim" title={fast ? '每回合' : '每點能量'}>
+                    <td className="num dim" data-label="能量效率" title={fast ? '每回合' : '每點能量'}>
                       {fast ? (power / m.turns).toFixed(2) : (power / m.energy).toFixed(2)}
                     </td>
-                    <td className="num">
-                      <button className="bx-btn" title="從計算裡拿掉" onClick={() => onRemove(m.id)}>×</button>
+                    <td className="num del">
+                      <button className="bx-btn" aria-label={`拿掉${zhName(m)}`} title="從計算裡拿掉" onClick={() => onRemove(m.id)}>×</button>
                     </td>
                   </tr>
                 );

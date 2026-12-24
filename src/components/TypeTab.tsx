@@ -161,7 +161,7 @@ export default function TypeTab({ data, cp, box }: { data: AppData; cp: LeagueCp
         </div>
 
         <div className="tbl-scroll">
-          <table className="tbl">
+          <table className="tbl m-rows mon">
             <thead>
               <tr>
                 <SortHead k="rank" sort={sort} setSort={setSort} defaultDir={1} title="pvpoke 在這個聯盟的總排名">排名</SortHead>
@@ -205,8 +205,8 @@ export default function TypeTab({ data, cp, box }: { data: AppData; cp: LeagueCp
                         {r.p.types.map((t) => <TypeIcon key={t} type={t} size={22} />)}
                       </span>
                     </td>
-                    <td className="num">{r.atk.toFixed(1)}<Bar v={r.atk} max={max.atk} /></td>
-                    <td className="num">{Math.round(r.bulk).toLocaleString()}<Bar v={r.bulk} max={max.bulk} /></td>
+                    <td className="num atk">{r.atk.toFixed(1)}<Bar v={r.atk} max={max.atk} /></td>
+                    <td className="num bulk">{Math.round(r.bulk).toLocaleString()}<Bar v={r.bulk} max={max.bulk} /></td>
                     <td className="left sm mv-col">
                       {r.moveset
                         ? r.moveset.map((id) => {
@@ -215,9 +215,10 @@ export default function TypeTab({ data, cp, box }: { data: AppData; cp: LeagueCp
                           })
                         : '—'}
                     </td>
-                    <td className="num">
+                    <td className="num add">
                       <button
                         className={`bx-btn${box.has(r.p.id) ? ' on' : ''}`}
+                        aria-label={`${box.has(r.p.id) ? '從箱子移除' : '加進箱子'}：${zhName(r.p)}`}
                         title={box.has(r.p.id) ? '已經在箱子裡，按一下移除' : '加進我的箱子（之後可以改成你自己的等級與 IV）'}
                         onClick={(e) => {
                           e.stopPropagation();

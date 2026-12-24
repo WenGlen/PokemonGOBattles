@@ -211,7 +211,7 @@ function PickTable({ data, picks, foes, rankOf }: {
 
   return (
     <div className="tbl-scroll cup-scroll" onScroll={more}>
-      <table className="tbl">
+      <table className="tbl m-rows cupt">
         <thead>
           <tr>
             <th className="num">#</th>
@@ -234,22 +234,24 @@ function PickTable({ data, picks, foes, rankOf }: {
             return (
               <Fragment key={x.p.id}>
                 <tr onClick={() => setOpen(on ? null : x.p.id)} style={{ cursor: 'pointer' }}>
-                  <td className="num dim">{i + 1}</td>
-                  <td className="num"><b>{pct(x.rate)}</b></td>
+                  <td className="num dim no">{i + 1}</td>
+                  <td className="num rate"><b>{pct(x.rate)}</b></td>
                   <td className="left nm nowrap">
                     <PokemonIcon key={x.p.icon} icon={x.p.icon} alt="" size={28} shadow={Boolean(x.p.shadow)} />
                     <span>{zhName(x.p)}</span>
                     <span className="caret"><CaretIcon open={on} size={12} /></span>
                     {x.guessed && <small className="dim" title="pvpoke 沒有這隻的推薦招式，依能量和傷害推估">招式推估</small>}
                   </td>
-                  <td className="num dim">{Math.round(x.avg)}</td>
+                  <td className="num dim avg">{Math.round(x.avg)}</td>
                   {x.vs.map((rs, j) => {
                     const w = winsOf(rs);
                     return (
                       <td
-                        key={foes[j].id} className={`num ${cellClass(w)}`}
+                        key={foes[j].id} className={`num vs ${cellClass(w)}`}
                         title={rs.map((r, k) => `${SHIELDS[k]} 盾${verdictOf(r)} ${Math.round(r)}`).join('、')}
                       >
+                        {/* 手機沒有表頭可以對，頭像跟著每一格走 */}
+                        <span className="m-only"><PokemonIcon key={foes[j].icon} icon={foes[j].icon} alt={zhName(foes[j])} size={22} shadow={Boolean(foes[j].shadow)} /></span>
                         {w}／3
                       </td>
                     );
@@ -257,7 +259,7 @@ function PickTable({ data, picks, foes, rankOf }: {
                 </tr>
                 {on && (
                   <tr className="detail">
-                    <td />
+                    <td className="pad" />
                     <td className="left sm" colSpan={3 + foes.length}>
                       <div className="cup-detail">
                         <div className="mv-line">
@@ -276,6 +278,7 @@ function PickTable({ data, picks, foes, rankOf }: {
                             ))}
                           </div>
                         ))}
+                        <div className="mv-line dim m-only">平均評分 {Math.round(x.avg)}</div>
                         {rank && <div className="mv-line dim">一般聯盟第 {rank} 名</div>}
                       </div>
                     </td>

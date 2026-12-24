@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { MailIcon } from './Icon';
+import { openModal } from '@/lib/modal';
 
 /** 我的信箱。彈窗送不出去的時候，這個是備案，所以彈窗裡一定要看得到 */
 export const FEEDBACK_TO = 'glenwen.studio@gmail.com';
@@ -87,11 +88,7 @@ export default function Feedback({ tabLabel, stamp }: { tabLabel: string; stamp:
     const d = dlg.current;
     if (!d) return;
     if (open && !d.open) {
-      // 要在鎖捲動之前量：鎖下去捲軸就沒了，那時候量到的是 0。
-      // 這個值給 globals.css 的 padding 用，補掉捲軸消失多出來的寬度
-      const sbw = window.innerWidth - document.documentElement.clientWidth;
-      document.documentElement.style.setProperty('--sbw', `${sbw}px`);
-      d.showModal();
+      openModal(d);
       // 焦點要自己指。React 的 autoFocus 是在掛載那一刻呼叫 focus()，那時 dialog
       // 還沒開，等於沒作用；showModal() 自己會去找 autofocus 屬性，React 又不會
       // 真的把那個屬性寫進 DOM。兩邊都落空的結果是焦點停在第一個可聚焦的東西

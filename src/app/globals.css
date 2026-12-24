@@ -305,9 +305,9 @@ dialog.fb::backdrop { background: rgb(43 39 32 / .42); }
    是底下的內容位移了。scrollbar-gutter: stable 救不了（Chromium 只在 overflow
    是 auto／scroll 時保留 gutter），所以照各家 modal 套件的做法用 padding 補回來。
    --sbw 由 Feedback.tsx 在鎖之前量好寫上去：鎖下去才量會量到 0 */
-html:has(dialog.fb[open]) { overflow: hidden; padding-right: var(--sbw, 0px); }
+html:has(dialog[open]) { overflow: hidden; padding-right: var(--sbw, 0px); }
 /* 浮水印是 fixed，定位基準是視窗不是 html 的內容框，所以要自己跟著縮 */
-html:has(dialog.fb[open]) .wm { right: var(--sbw, 0px); }
+html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 
 .fb .fb-head {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -1402,3 +1402,124 @@ p.cup-label { margin: 0 0 7px; }
 .picks small { font-size: 11px; color: var(--good); }
 .picks a[aria-current] small { color: inherit; }
 @media (max-width: 720px) { .picks a { padding: 5px 9px; } }
+
+/* ── 手機：底部面板 ────────────────────────────────────
+   解析卡在手機上比螢幕還高，放在表格上面會把表推走，改成從底部滑出來 */
+dialog.sheet {
+  position: fixed; inset: auto 0 0; width: 100%; max-width: none; max-height: 88dvh;
+  margin: 0; padding: 0; border: 0; overflow: hidden;
+  border-radius: 14px 14px 0 0; background: var(--surface-solid); color: var(--text);
+  box-shadow: 0 -10px 40px rgb(43 39 32 / .22);
+  animation: sheet-up .22s ease-out;
+}
+dialog.sheet::backdrop { background: rgb(43 39 32 / .42); }
+.sheet-body { max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom); }
+.sheet .pd { background: none; border: 0; border-radius: 0; padding: 18px 16px 22px; }
+.sheet .pd + .pd { border-top: 1px solid var(--line); }
+/* 關閉鈕釘在面板上，捲到下面也按得到；卡片自己的那一顆就不用了 */
+.sheet .pd > .panel-x { display: none; }
+.sheet .sheet-x { position: absolute; top: 10px; right: 10px; z-index: 5; background: var(--surface-2); border-color: var(--line); border-radius: 8px; }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { dialog.sheet { animation: none; } }
+
+/* ── 手機：表格不左右捲 ────────────────────────────────
+   欄位多的表在手機上一列排成兩行：認名字的那一格在上面，次要的在下面。
+   表頭留著的（寶可夢、招式）跟內容用同一組欄寬，才對得齊、也還能點來排序 */
+.m-only { display: none; }
+@media (max-width: 720px) {
+  .m-only { display: inline-flex; }
+  .tbl.m-rows, .m-rows > thead, .m-rows > tbody { display: block; }
+  .m-rows > thead { position: sticky; top: 0; z-index: 3; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+  .m-rows > thead th { position: static; border-bottom: 0; }
+  .m-rows > tbody > tr { border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
+  .m-rows > tbody > tr > td { display: block; padding: 0; border: 0; min-width: 0; }
+  .m-rows > tbody > tr.detail { display: block; padding: 8px 12px 10px; background: var(--surface-2); }
+  .m-rows > tbody > tr.detail > .pad { display: none; }
+
+  /* 寶可夢表、屬性表 */
+  .mon > thead > tr { display: flex; }
+  .mon > thead th { flex: 1 1 auto; }
+  .mon > thead th:not(.sortable) { display: none; }
+  .mon > thead th.sortable button { text-align: center; }
+  .mon > tbody > tr { display: grid; grid-template-columns: 32px 48px minmax(0, 1fr) minmax(0, 1.1fr) 40px 40px; align-items: center; gap: 2px 8px; padding: 8px 10px 8px 6px; }
+  .m-rows.mon > tbody > tr > .rk { grid-area: 1 / 1 / 3 / 2; }
+  /* 頭像跨兩行、名字只占第一行，所以這一格讓開，裡面的東西直接排進格線 */
+  .m-rows.mon > tbody > tr > .nm { display: contents; }
+  .mon .nm > .pic { grid-area: 1 / 2 / 3 / 3; }
+  .mon .nm > .nm-txt { grid-area: 1 / 3 / 2 / 6; margin: 0; text-align: left; }
+  .mon .nm-txt small, .mon .nm > .pick { display: none; }
+  .m-rows.mon > tbody > tr > .atk { grid-area: 2 / 3; }
+  .m-rows.mon > tbody > tr > .bulk { grid-area: 2 / 4; }
+  .mon .atk::before, .mon .bulk::before { float: left; color: var(--muted); }
+  .mon .atk::before { content: '攻'; }
+  .mon .bulk::before { content: '耐'; }
+  .m-rows.mon > tbody > tr > .tp { grid-area: 2 / 5; width: auto; }
+  .m-rows.mon > tbody > tr > .add { grid-area: 1 / 6 / 3 / 7; }
+  .m-rows.mon > tbody > tr > .mv-col { display: none; }
+
+  /* 招式表、隊伍的招式清單：數字欄跟表頭對齊，說明放第二行 */
+  .moves > thead > tr, .moves > tbody > tr, .expo > thead > tr, .expo > tbody > tr { display: grid; align-items: center; gap: 4px 8px; padding: 0 10px; }
+  .moves > tbody > tr, .expo > tbody > tr { padding: 9px 10px; }
+  .moves.charged > thead > tr, .moves.charged > tbody > tr { grid-template-columns: minmax(0, 1fr) 46px 46px 50px; }
+  .moves.fast > thead > tr, .moves.fast > tbody > tr { grid-template-columns: minmax(0, 1fr) 30px 28px 34px 32px 34px; column-gap: 7px; }
+  .expo > thead > tr, .expo > tbody > tr { grid-template-columns: minmax(0, 1fr) 42px 50px 50px; }
+  .moves > thead th, .expo > thead th, .moves > thead th.sortable button { padding-left: 0; padding-right: 0; }
+  .moves.charged > thead th:nth-child(n + 5), .moves.fast > thead th:nth-child(n + 7), .expo > thead th:nth-child(5) { display: none; }
+  .m-rows .nm .mv-name { white-space: normal; }
+  .m-rows.moves > tbody > tr > .buff { grid-area: 2 / 1; color: var(--muted); }
+  .m-rows.moves > tbody > tr > .users { grid-row: 2; grid-column: 2 / -1; color: var(--muted); font-size: 11.5px; }
+  .moves .users::before { content: '會的隻數 '; }
+  .m-rows.expo > tbody > tr > .nm { white-space: normal; }
+  .expo .nm .mv-nums { display: flex; margin: 3px 0 0; }
+  .m-rows.expo > tbody > tr > .who { grid-column: 1 / -1; }
+
+  /* 特別盃推薦、箱子：表頭收起來，每個數字自己帶標籤 */
+  .cupt > thead, .box > thead { display: none; }
+  .cupt > tbody > tr:not(.detail), .box > tbody > tr:not(.detail) { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; padding: 9px 12px; }
+  .m-rows.cupt > tbody > tr > .no { width: 18px; }
+  .m-rows.cupt > tbody > tr > .nm { order: 1; flex: 1 1 0; white-space: normal; }
+  .cupt .nm > small { white-space: nowrap; }
+  .m-rows.cupt > tbody > tr > .rate { order: 2; font-size: 13px; }
+  .cupt .rate::before { content: '模擬勝率'; margin-right: 5px; font-size: 11.5px; color: var(--muted); }
+  .m-rows.cupt > tbody > tr > .avg { order: 3; flex: 1 0 100%; height: 0; overflow: hidden; }
+  .m-rows.cupt > tbody > tr > .vs { order: 4; display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; border-radius: 6px; }
+  .m-rows .cup-detail { position: static; width: auto; }
+
+  .m-rows.box > tbody > tr > .nm { flex: 1 1 calc(100% - 60px); }
+  .m-rows.box > tbody > tr > .del { order: 1; }
+  /* 六個數字排成兩行三欄，上下對得齊 */
+  .m-rows.box > tbody > tr > td[data-label] { order: 2; flex: 0 0 calc((100% - 20px) / 3); text-align: left; }
+  .tbl-bar .bx-f input { order: 0; flex: none; }
+  .m-rows.box > tbody > tr > .mvs { order: 3; flex: 1 1 100%; }
+  .box td[data-label]::before { content: attr(data-label); margin-right: 4px; color: var(--muted); font-weight: 400; }
+  .box .nm > span { font-size: 14px; }
+
+  /* 打擊計算：名字和拿掉鈕在第一行，四個數字在第二行 */
+  .calc > thead { display: none; }
+  .calc > tbody > tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 9px 12px; }
+  .m-rows.calc > tbody > tr > .nm { flex: 1 1 calc(100% - 60px); }
+  .m-rows.calc > tbody > tr > .del { order: 1; }
+  .m-rows.calc > tbody > tr > td[data-label] { order: 2; flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px; min-height: 60px; }
+  .calc td[data-label]::before { content: attr(data-label); font-size: 11px; font-weight: 400; color: var(--muted); }
+
+  /* 手指點得準的大小 */
+  .bx-btn, .panel-x { width: 40px; height: 40px; font-size: 16px; border-radius: 8px; }
+  .pd > .panel-x { top: 6px; right: 6px; }
+  .fb .fb-x { width: 40px; height: 40px; margin: -8px -10px -8px 0; }
+  .tbl-bar button, .tbl-bar .tp .mp-btn, .blk-tools button, .bx-go, .pl-bar button, .tbl th.sortable button, .tabs :is(button, a) { min-height: 38px; }
+  .picks a { min-height: 36px; }
+  .pl-bar button { min-width: 40px; }
+  .more-btn { min-height: 38px; }
+  /* 軌道看起來一樣細，上下各多 14px 可以按 */
+  .pl-track { margin: 0; }
+  .pl-scrub { box-sizing: content-box; padding: 14px 0; background-clip: content-box !important; }
+  .pl-marks { inset: 14px 0; }
+}
+
+/* iPhone 的 Safari 遇到小於 16px 的輸入框會把整頁放大，橫放也一樣，所以連觸控裝置一起算。
+   各處的輸入框各寫各的字級，這裡一次蓋過去；提示字維持原大小，不然會被切掉 */
+@media (max-width: 720px), (pointer: coarse) {
+  input:not([type='checkbox']):not([type='range']), textarea, select { font-size: 16px !important; }
+  input::placeholder, textarea::placeholder { font-size: 13px; }
+  .bx-iv input { width: 104px; }
+}

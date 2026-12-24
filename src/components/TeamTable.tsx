@@ -155,7 +155,7 @@ function ExposureList({ list, side, title }: { list: MoveExposure[]; side: Side;
         </div>
       </div>
       <div className="tbl-scroll">
-        <table className="tbl">
+        <table className="tbl m-rows expo">
           <thead>
             <tr>
               <th className="left">招式</th>
@@ -177,7 +177,7 @@ function ExposureList({ list, side, title }: { list: MoveExposure[]; side: Side;
                 <td className="num">{pct(e.rate)}</td>
                 <td className="num dim">{e.users.length}</td>
                 <td className={`num ${hitClass(e.hits)}`}>{e.hits || '—'}</td>
-                <td className="left sm">
+                <td className="left sm who">
                   {/* 列到三隻就好：四隻會把這一欄撐成兩行，每一列高度都不一樣 */}
                   {e.users.slice(0, 3).map((u) => (
                     <span key={u.id} className="mv">

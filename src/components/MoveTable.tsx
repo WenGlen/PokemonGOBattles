@@ -147,7 +147,7 @@ export default function MoveTable({ data }: { data: AppData }) {
       </div>
 
       <div className="tbl-scroll">
-        <table className="tbl">
+        <table className={`tbl m-rows moves ${kind}`}>
           <thead>
             <tr>
               <SortHead k="zh" sort={sort} setSort={setSort} defaultDir={1} align="left">招式</SortHead>
@@ -197,10 +197,10 @@ export default function MoveTable({ data }: { data: AppData }) {
                     {/* 大招的能量是成本，越便宜越好，所以顏色反過來 */}
                     <td className="num">{r.m.energy}<Bar v={r.m.energy} max={max.energy} invert /></td>
                     <td className="num">{r.dpe.toFixed(2)}<DpeBar v={r.dpe} /></td>
-                    <td className="left sm">{buffText(r.m) ?? '—'}</td>
+                    <td className="left sm buff">{buffText(r.m) ?? '—'}</td>
                   </>
                 )}
-                <td>{r.users}</td>
+                <td className="users">{r.users}</td>
               </tr>
             ))}
           </tbody>

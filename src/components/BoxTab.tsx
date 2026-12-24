@@ -113,23 +113,24 @@ function BoxRow({ o, p, data, cp, box, open, onToggle }: {
           <small className="dim">{open ? '▾' : '▸'}</small>
         </td>
         {/* 等級一律一位小數、IV 的個位數補一個數字寬的空白，欄位才不會一列一個位置 */}
-        <td className="num">{o.level.toFixed(1)}</td>
-        <td className="num">{o.ivs.map((v) => String(v).padStart(2, '\u2007')).join('/')}</td>
-        <td className={`num${fits ? '' : ' bad'}`}>
+        <td className="num" data-label="Lv">{o.level.toFixed(1)}</td>
+        <td className="num" data-label="IV">{o.ivs.map((v) => String(v).padStart(2, '\u2007')).join('/')}</td>
+        <td className={`num${fits ? '' : ' bad'}`} data-label="CP">
           {st.cp}
           {!fits && <small className="dim"> 超過</small>}
         </td>
-        <td className="num">{st.atk.toFixed(1)}</td>
-        <td className="num">{st.def.toFixed(1)}</td>
-        <td className="num">{st.hp}</td>
-        <td className="left sm">
+        <td className="num" data-label="攻">{st.atk.toFixed(1)}</td>
+        <td className="num" data-label="防">{st.def.toFixed(1)}</td>
+        <td className="num" data-label="HP">{st.hp}</td>
+        <td className="left sm mvs">
           {moves.map((m) => (
             <span key={m.id} className="mv"><TypeIcon type={m.type} size={12} />{zhName(m)}</span>
           ))}
         </td>
-        <td className="num">
+        <td className="num del">
           <button
             className="panel-x"
+            aria-label={`從箱子移除${zhName(p)}`}
             title="從箱子移除"
             onClick={(e) => { e.stopPropagation(); box.remove(o.id); }}
           >×</button>
@@ -336,7 +337,7 @@ export default function BoxTab({ data, cp, box }: { data: AppData; cp: LeagueCp;
 
         {rows.length > 0 && (
           <div className="tbl-scroll">
-            <table className="tbl">
+            <table className="tbl m-rows box">
               <thead>
                 <tr>
                   <th className="left">寶可夢</th>
