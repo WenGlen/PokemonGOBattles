@@ -7,6 +7,7 @@ import MovePicker from '@/components/MovePicker';
 import type { AppData } from '@/lib/app-data';
 import { clampIv, clampLevel, fitsLeague, parseIvs, type Box, type OwnedMon } from '@/lib/collection';
 import { matchup, SHIELDS, winsOf } from '@/lib/cup';
+import { rowKeys } from '@/lib/row-keys';
 import { battleStats, suggestedBuild, type LeagueCp } from '@/lib/stats';
 import { zhName, type MoveData, type PokemonData } from '@/lib/types';
 import { track } from '@/lib/usage';
@@ -91,7 +92,9 @@ function AddForm({ data, cp, box }: { data: AppData; cp: LeagueCp; box: Box }) {
 }
 
 /** 箱子裡的一列，展開可以改等級、IV 與招式 */
-function BoxRow({ o, p, data, cp, box, open, onToggle }: {
+function BoxRow({ i, o, p, data, cp, box, open, onToggle }: {
+  /** 第幾列，從 0 開始 */
+  i: number;
   o: OwnedMon;
   p: PokemonData;
   data: AppData;
@@ -106,7 +109,7 @@ function BoxRow({ o, p, data, cp, box, open, onToggle }: {
 
   return (
     <>
-      <tr className={fits ? undefined : 'quiet'} onClick={onToggle} style={{ cursor: 'pointer' }}>
+      <tr className={fits ? undefined : 'quiet'} aria-expanded={open} {...rowKeys(i, onToggle)}>
         <td className="left nm">
           <PokemonIcon key={p.icon} icon={p.icon} alt="" size={28} shadow={Boolean(p.shadow)} />
           <span>{zhName(p)}</span>
@@ -352,9 +355,10 @@ export default function BoxTab({ data, cp, box }: { data: AppData; cp: LeagueCp;
                 </tr>
               </thead>
               <tbody>
-                {rows.map(({ o, p }) => (
+                {rows.map(({ o, p }, i) => (
                   <Fragment key={o.id}>
                     <BoxRow
+                      i={i}
                       o={o} p={p} data={data} cp={cp} box={box}
                       open={open === o.id}
                       onToggle={() => setOpen(open === o.id ? null : o.id)}

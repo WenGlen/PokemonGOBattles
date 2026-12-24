@@ -21,18 +21,18 @@
   --you: #2f6fd0;
   --foe: #c0302b;
   --good: #227a47;
-  --warn: #a66a05;
+  --warn: #8a5804;
   --radius: 10px;
   /* 克制倍率的四段，整個平台同一套：
      雙重被剋紅、被剋橘黃、抵抗綠、雙重抵抗藍。
      這四個講的是「倍率大小」，不是「對你好不好」；
      對你好不好是 --foe／--good 那一組（勝負、威脅數）的事，兩套不要混用。 */
   --ef-w2: #d1281b;
-  /* 橘黃在米白上拉不到 4.5 的對比，再深就變土色、再亮就看不見，
-     所以這一段改用底色補強度（見 .tg-cells 的 ef-w1）。
-     倍率本身就印在格子裡、欄標題也寫了桶名，顏色是重複編碼不是唯一資訊 */
+  /* 這個橘黃只拿來鋪底色、畫外框。當文字用的話在米白上對比不到 3，
+     所以字和記號用深一階的 --ef-w1-t */
   --ef-w1: #d87702;
-  --ef-r1: #16854a;
+  --ef-w1-t: #a35200;
+  --ef-r1: #117240;
   --ef-r2: #1d55cc;
   /* ×0.24、×0.15 這種再往下的特殊倍率，跟 ×0.39 分開看得出來 */
   --ef-r3: #6b35c9;
@@ -42,6 +42,15 @@
   --b3: #bd900a;
   --b4: #74a324;
   --b5: #227a47;
+  /* 同一組當文字用的版本：中間三段太亮，印成數字讀不清楚 */
+  --b1-t: #bd362d;
+  --b2-t: #a35200;
+  --b3-t: #80610a;
+  --b4-t: #4d7015;
+  --b5-t: #1f7041;
+
+  /* 字級只用這幾種：11、12、13、14、15、18、21、24，加上圖示按鈕與手機輸入框的 16。
+     雷達圖裡的小字跟著圖縮放、排序箭頭是圖形，不算在內 */
 }
 
 /* 形狀就是能不能按的提示：
@@ -99,11 +108,11 @@ header.top {
 }
 header.top .logo { flex: none; }
 header.top .brandtxt { min-width: 0; }
-header.top .site-name { display: block; font-size: 19px; font-weight: 700; margin: 0; letter-spacing: .3px; color: var(--text); text-decoration: none; }
+header.top .site-name { display: block; font-size: 18px; font-weight: 700; margin: 0; letter-spacing: .3px; color: var(--text); text-decoration: none; }
 header.top .logo-link { flex: none; display: flex; }
 /* 第一次進來的人要先知道這站在算什麼，分頁名字看不出來 */
-header.top .tagline { margin: 0; font-size: 11.5px; color: var(--muted); letter-spacing: .2px; }
-header.top .meta { color: var(--muted); font-size: 12.5px; margin-left: auto; }
+header.top .tagline { margin: 0; font-size: 12px; color: var(--muted); letter-spacing: .2px; }
+header.top .meta { color: var(--muted); font-size: 13px; margin-left: auto; }
 header.top .meta b { color: var(--good); font-weight: 600; }
 /* 綠勾要跟旁邊的字對齊——svg 直接塞進 inline 元素會吃到行高多出來的那幾 px */
 header.top .meta b.ok { display: inline-flex; vertical-align: -2px; }
@@ -142,7 +151,7 @@ header.top .meta b.bad { color: var(--foe); }
 
 /* 標籤放選項左邊、不換行；選項吃掉剩下的寬度 */
 .field { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
-.field > label { flex: none; width: 40px; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.field > label { flex: none; width: 40px; font-size: 12px; color: var(--muted); white-space: nowrap; }
 .field > .combo, .field > .mp, .field > .shields { flex: 1; min-width: 0; }
 .field select, .field input[type='text'] {
   width: 100%; background: var(--surface-2); border: 1px solid var(--line);
@@ -183,7 +192,7 @@ header.top .meta b.bad { color: var(--foe); }
 }
 .shields button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 
-.statline { display: flex; gap: 10px; font-size: 11.5px; color: var(--muted); margin-top: 8px; font-variant-numeric: tabular-nums; }
+.statline { display: flex; gap: 10px; font-size: 12px; color: var(--muted); margin-top: 8px; font-variant-numeric: tabular-nums; }
 .statline b { color: var(--text); font-weight: 600; }
 
 .verdict {
@@ -219,14 +228,14 @@ header.top .meta b.bad { color: var(--foe); }
 .tl { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .tl .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 20px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
 .tl .head h3 { margin: 0; font-size: 13px; }
-.tl .head .hint { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11.5px; transition: color .12s; }
+.tl .head .hint { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; transition: color .12s; }
 .tl .head .hint .mk { color: var(--warn); }
 .tl .head .hint .caret-ico { color: var(--accent); transition: transform .15s, opacity .12s; }
 .tl .rows { max-height: 520px; overflow: auto; }
 
 /* 逐回合明細：時間、能量、血量各自一欄，數字位數變了只撐開那一欄，
    招式永遠從同一個位置開始。能量在最外側、兩邊對稱 */
-table.log { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.log { width: 100%; border-collapse: collapse; font-size: 13px; }
 .log td {
   padding: 5px 8px; vertical-align: middle;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
@@ -237,9 +246,9 @@ table.log { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .log .lg-t, .log .lg-en, .log .lg-hp { width: 1%; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .log .lg-t { color: var(--muted); font-size: 11px; padding-left: 20px; }
 .log .lg-t b { color: var(--text); }
-.log .lg-en { color: var(--warn); font-weight: 600; font-size: 10.5px; }
+.log .lg-en { color: var(--warn); font-weight: 600; font-size: 11px; }
 .log .lg-en.foe { padding-right: 20px; }
-.log .lg-hp { color: var(--muted); font-size: 10.5px; }
+.log .lg-hp { color: var(--muted); font-size: 11px; }
 /* 圖示就是那個數字的單位，貼著走 */
 .log .lg-cell { display: inline-flex; align-items: center; gap: 2px; }
 .log .lg-hp .lg-cell { gap: 5px; }
@@ -247,14 +256,14 @@ table.log { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .log .lg-act { width: 50%; }
 .log .lg-act.foe { text-align: right; }
 .log .lg-act.foe .act { justify-content: flex-end; }
-.log .lg-note td { color: var(--warn); font-size: 11.5px; padding-top: 0; border-bottom: 0; }
+.log .lg-note td { color: var(--warn); font-size: 12px; padding-top: 0; border-bottom: 0; }
 
-.act { display: flex; align-items: center; gap: 7px; min-height: 22px; font-size: 12.5px; }
+.act { display: flex; align-items: center; gap: 7px; min-height: 22px; font-size: 13px; }
 .act .nm { font-weight: 500; }
 .act .dmg { font-variant-numeric: tabular-nums; font-weight: 600; }
 .act .dmg.you { color: var(--you); }
 .act .dmg.foe { color: var(--foe); }
-.act .tag { font-size: 10px; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); }
+.act .tag { font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); }
 .act .tag.shield { color: var(--accent); border-color: var(--accent); }
 .act .tag.cmp { color: var(--warn); border-color: var(--warn); }
 .act .prog { display: inline-flex; align-items: center; gap: 1px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
@@ -314,18 +323,18 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
   padding: 13px 16px; border-bottom: 1px solid var(--line);
 }
 .fb .fb-head b { font-size: 15px; }
-.fb .fb-x { background: none; border: 0; font-size: 22px; line-height: 1; padding: 0 2px; color: var(--muted); cursor: pointer; }
+.fb .fb-x { background: none; border: 0; font-size: 21px; line-height: 1; padding: 0 2px; color: var(--muted); cursor: pointer; }
 .fb .fb-x:hover { color: var(--text); }
 
 .fb form, .fb .fb-done { padding: 14px 16px 16px; }
 
 .fb .fb-row { display: block; margin-bottom: 11px; }
-.fb .fb-row > span { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 5px; }
-.fb .fb-row > span i { font-style: normal; font-size: 10.5px; opacity: .72; }
+.fb .fb-row > span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+.fb .fb-row > span i { font-style: normal; font-size: 11px; opacity: .72; }
 .fb textarea, .fb .fb-row input {
   width: 100%; box-sizing: border-box;
   background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px;
-  padding: 9px 10px; font: inherit; font-size: 13.5px; color: var(--text);
+  padding: 9px 10px; font: inherit; font-size: 14px; color: var(--text);
   outline: none; transition: border-color .12s;
 }
 .fb textarea { resize: vertical; min-height: 112px; line-height: 1.55; }
@@ -338,12 +347,12 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 .fb .fb-sep {
   margin: 4px 0 12px; padding-top: 15px;
   border-top: 1px solid var(--line);
-  font-size: 11.5px; color: var(--muted); line-height: 1.55;
+  font-size: 12px; color: var(--muted); line-height: 1.55;
 }
 
-.fb .fb-note { margin: 2px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.55; }
-.fb .fb-err { margin: 10px 0 0; font-size: 12.5px; color: var(--foe); }
-.fb .fb-err-sub { display: block; margin-top: 3px; font-size: 11.5px; color: var(--muted); }
+.fb .fb-note { margin: 2px 0 0; font-size: 12px; color: var(--muted); line-height: 1.55; }
+.fb .fb-err { margin: 10px 0 0; font-size: 13px; color: var(--foe); }
+.fb .fb-err-sub { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); }
 .fb .fb-done-t { margin: 2px 0 7px; font-size: 15px; font-weight: 600; }
 
 /* 蜜罐。不能用 display:none——有些自動填表的程式會跳過藏起來的欄位，
@@ -351,7 +360,7 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 .fb .fb-trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 
 .fb .fb-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
-.fb .fb-alt { flex: 1 1 210px; font-size: 11.5px; color: var(--muted); }
+.fb .fb-alt { flex: 1 1 210px; font-size: 12px; color: var(--muted); }
 .fb .fb-alt a { color: var(--accent); }
 .fb .fb-copy {
   margin-left: 6px; padding: 2px 7px; border-radius: 6px;
@@ -399,7 +408,7 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 }
 .cg-bar:hover { background: var(--surface-2); }
 .cg-title { font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 5px; background: var(--surface-2); border: 1px solid var(--line); white-space: nowrap; }
-.cg-sum { font-size: 12.5px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cg-sum { font-size: 13px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cg-sum b { color: var(--text); font-variant-numeric: tabular-nums; margin-right: 5px; }
 .cg-count { margin-left: auto; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cg-chev { font-size: 11px; color: var(--accent); white-space: nowrap; }
@@ -407,7 +416,7 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 .cg-panel { border-top: 1px solid var(--line); }
 .cg-filter { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding: 9px 13px; border-bottom: 1px solid var(--line); }
 .cg-filter button {
-  font: inherit; font-size: 11.5px; padding: 3px 10px; border-radius: 8px;
+  font: inherit; font-size: 12px; padding: 3px 10px; border-radius: 8px;
   border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); cursor: pointer;
 }
 .cg-filter button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
@@ -417,27 +426,27 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 .cg-entry { padding: 10px 13px; border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent); }
 .cg-entry.quiet { opacity: .62; }
 .cg-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 5px; }
-.cg-head b { font-size: 12.5px; font-variant-numeric: tabular-nums; }
-.cg-msg { font-size: 11.5px; color: var(--muted); }
-.cg-tag { font-size: 10px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
+.cg-head b { font-size: 13px; font-variant-numeric: tabular-nums; }
+.cg-msg { font-size: 12px; color: var(--muted); }
+.cg-tag { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
 
 .cg-group { display: grid; grid-template-columns: 82px 1fr; gap: 8px; padding: 2px 0; align-items: start; }
-.cg-label { font-size: 10.5px; color: var(--muted); padding: 2px 0; white-space: nowrap; }
+.cg-label { font-size: 11px; color: var(--muted); padding: 2px 0; white-space: nowrap; }
 .cg-label.hot { color: var(--warn); font-weight: 600; }
 .cg-body { min-width: 0; }
-.cg-item { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; font-size: 12.5px; padding: 1px 0; }
+.cg-item { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; font-size: 13px; padding: 1px 0; }
 .cg-item b { font-weight: 600; }
 .cg-dir { font-size: 11px; }
 .cg-dir.up { color: var(--good); }
 .cg-dir.down { color: var(--foe); }
-.cg-delta { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cg-delta { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .cg-delta i { font-style: normal; color: var(--text); }
 .cg-users { font-size: 11px; color: var(--accent); }
-.cg-gain { font-size: 11.5px; color: var(--good); }
-.cg-lost { font-size: 11.5px; color: var(--foe); }
+.cg-gain { font-size: 12px; color: var(--good); }
+.cg-lost { font-size: 12px; color: var(--foe); }
 .cg-more { font-size: 11px; color: var(--muted); }
 .cg-muted { color: var(--muted); }
-.cg-rank { margin-right: 10px; font-size: 11.5px; }
+.cg-rank { margin-right: 10px; font-size: 12px; }
 
 @media (max-width: 720px) {
   .cg-bar { flex-wrap: wrap; gap: 6px 8px; }
@@ -488,8 +497,8 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 .mp-btn[aria-expanded='true'] { border-color: var(--accent); }
 .mp-name { font-weight: 500; white-space: nowrap; flex: none; }
 .mp-empty { color: var(--muted); font-weight: 400; }
-.mp-num { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.mp-chev { margin-left: auto; padding-left: 4px; color: var(--muted); font-size: 10px; flex: none; }
+.mp-num { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mp-chev { margin-left: auto; padding-left: 4px; color: var(--muted); font-size: 11px; flex: none; }
 
 .mp ul {
   position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0;
@@ -512,7 +521,7 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 /* ── 分頁 ──────────────────────────────────────────── */
 .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
 .tabs :is(button, a) {
-  font: inherit; font-size: 13.5px; font-weight: 600; padding: 7px 16px;
+  font: inherit; font-size: 14px; font-weight: 600; padding: 7px 16px;
   border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 9px 9px 0 0;
   background: var(--surface-solid); color: var(--muted); cursor: pointer; text-decoration: none;
 }
@@ -521,7 +530,7 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 
 /* 原本 margin-top: -4px 是為了貼緊上面那排，但下面接面板時會疊到面板邊框 */
 .leagues.sub { margin: 14px 0; }
-.leagues.sub .hint { color: var(--muted); font-size: 11.5px; align-self: center; }
+.leagues.sub .hint { color: var(--muted); font-size: 12px; align-self: center; }
 .leagues.center { justify-content: center; }
 
 /* ── 表格 ──────────────────────────────────────────── */
@@ -536,17 +545,17 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 }
 .tbl-bar button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 .tbl-bar input { flex: 1; min-width: 160px; font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); }
-.tbl-bar select { font: inherit; font-size: 12.5px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); }
-.tbl-bar .hint { margin-left: auto; color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+.tbl-bar select { font: inherit; font-size: 13px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); }
+.tbl-bar .hint { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
 .tbl-bar .pick-right { margin-left: auto; }
 /* 工具列版的屬性選單：寬度固定，不然換一個屬性整排就跟著位移 */
 .tp { flex: none; width: 112px; }
 .tp.wide { width: 136px; }
-.tp .mp-btn { padding: 6px 9px; font-size: 12.5px; gap: 6px; }
+.tp .mp-btn { padding: 6px 9px; font-size: 13px; gap: 6px; }
 /* 屬性表上的那兩個不是篩選器而是畫面主角，字放大一級但框放窄——
    屬性名最多三個字，靠左排會整個偏一邊，所以圖示與文字一起置中 */
 .tp.big, .tp.big.wide { width: 148px; }
-.tp.big .mp-btn { justify-content: center; padding: 10px 12px; font-size: 15.5px; gap: 9px; border-radius: 10px; }
+.tp.big .mp-btn { justify-content: center; padding: 10px 12px; font-size: 15px; gap: 9px; border-radius: 10px; }
 .tp.big .mp-name { flex: 0 1 auto; }
 .tp.big .mp-chev { margin-left: 0; padding-left: 2px; font-size: 12px; }
 .tp.big ul { padding: 5px; max-height: 340px; }
@@ -561,7 +570,7 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 .tbl-scroll { max-height: 560px; overflow: auto; }
 /* 十八列是固定的，上限砍在中間只會逼人在表格裡再捲一次 */
 .tbl-scroll.full { max-height: none; }
-.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 .tbl thead th {
   /* z-index 要比列裡任何東西高：屬性圖示疊起來時也用了 z-index，
      同級又排在後面就會蓋到表頭上 */
@@ -581,6 +590,10 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 /* 數字一律等寬：少一個 .num 就整欄參差，不如讓所有格子都有（中文不受影響） */
 .tbl td { padding: 5px 10px; text-align: right; font-variant-numeric: tabular-nums; border-bottom: 1px solid color-mix(in srgb, var(--line) 40%, transparent); }
 .tbl tbody tr:hover { background: var(--surface-2); }
+/* 可以點的列（rowKeys）。scroll-margin 讓上下鍵換列時不會躲到固定的表頭底下 */
+.tbl tr[data-row] { cursor: pointer; scroll-margin-top: 44px; }
+.tbl tr[data-row]:focus { outline: none; }
+.tbl tr[data-row]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--surface-2); }
 .tbl tbody tr.hot { background: color-mix(in srgb, var(--warn) 9%, transparent); }
 .tbl .num { font-variant-numeric: tabular-nums; }
 /* 排名與分數是兩個數字擠在同一格，排名給固定寬度才不會被分數推著跑。
@@ -598,7 +611,7 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
    nowrap 是必要的——放大之後窄螢幕會從詞中間斷成「鱗／片噪音」，
    寧可讓表格多捲一點也不要斷字（寶可夢名字那欄同理） */
 .tbl .nm .mv-name { font-size: 14px; font-weight: 600; white-space: nowrap; }
-.tbl .sm { font-size: 11.5px; }
+.tbl .sm { font-size: 12px; }
 /* 這一格折行會把招式名跟它的數值拆到兩行，欄寬改由內容決定 */
 .tbl td.nowrap, .tbl .dim.nowrap { white-space: nowrap; }
 .tbl .dim { color: var(--muted); font-weight: 400; }
@@ -633,12 +646,12 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 .tbl .dbar i.b4 { background: var(--b4); }
 .tbl .dbar i.b5 { background: var(--b5); }
 .tbl .mv { display: inline-flex; align-items: center; gap: 3px; margin-right: 8px; white-space: nowrap; }
-.tbl-empty { padding: 20px; text-align: center; color: var(--muted); font-size: 12.5px; }
+.tbl-empty { padding: 20px; text-align: center; color: var(--muted); font-size: 13px; }
 
 /* 相剋格子：紅＝被剋、綠＝抵抗 */
 /* 倍率格子：四段四個顏色，跟克制表同一套（見 typeChart 的 effClass）。
    下面的 .bad／.good 是另一回事——那是勝負與「剋你幾隻」，講的是對你好不好 */
-.tbl td.ef-w1 { color: var(--ef-w1); font-weight: 600; }
+.tbl td.ef-w1 { color: var(--ef-w1-t); font-weight: 600; }
 .tbl td.ef-r1 { color: var(--ef-r1); font-weight: 600; }
 .tbl td.ef-w2 { color: var(--ef-w2); background: color-mix(in srgb, var(--ef-w2) 17%, transparent); font-weight: 700; }
 .tbl td.ef-r2 { color: var(--ef-r2); background: color-mix(in srgb, var(--ef-r2) 15%, transparent); font-weight: 700; }
@@ -665,7 +678,7 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 .dc-cols { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 14px; align-items: start; }
 .dc-def { display: flex; flex-direction: column; gap: 7px; }
 .dc-def .tp, .dc-def .tp.wide { width: 100%; }
-.dc-label { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.dc-label { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .dc-mult { display: inline-flex; align-items: center; gap: 2px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .dc .dc-power { font-size: 15px; font-weight: 700; }
 /* 手機版的打擊計算：
@@ -706,7 +719,7 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
   .blk-row > .blk > .tbl-scroll.fill { flex: 1 1 0; min-height: 0; max-height: none; }
 }
 .blk h3 { margin: 0 0 8px; font-size: 14px; }
-.blk-note { margin: 0 0 9px; font-size: 11.5px; color: var(--muted); line-height: 1.65; }
+.blk-note { margin: 0 0 9px; font-size: 12px; color: var(--muted); line-height: 1.65; }
 .blk-note b { color: var(--text); }
 /* 標題與那張表的開關同一排，而且不換行——開關掉到下一排就看不出它管誰 */
 .blk-head { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; margin-bottom: 8px; }
@@ -744,7 +757,7 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
   /* 七個分頁排成四欄兩列，每一顆一樣寬。
      用 flex: 1 會讓最後一排落單的那一顆自己撐滿一整排，看起來像另一種東西 */
   .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .tabs :is(button, a) { text-align: center; padding: 7px 4px; font-size: 12.5px; white-space: nowrap; }
+  .tabs :is(button, a) { text-align: center; padding: 7px 4px; font-size: 13px; white-space: nowrap; }
   /* 手機上一列只放得下排名、名字、屬性與兩個數字，招式讓位 */
   .tbl .mv-col { display: none; }
   /* 搜尋框自己占第一行，第二行才是屬性、只看上榜的、擅長抵抗。
@@ -804,12 +817,12 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 /* 可縮不可長：擠的時候名字自己折行，不要把 × 推到下一列 */
 .pd-id { min-width: 0; flex: 1 1 auto; padding-top: 2px; display: flex; flex-direction: column; }
 .pd-id h3 { margin: 0 0 6px; font-size: 18px; display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; }
-.pd-id h3 small { font-size: 11.5px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.pd-id h3 small { font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
 .pd-ty { display: flex; gap: 5px; flex-wrap: wrap; }
-.pd-ty .chip { font-size: 11.5px; padding: 2px 9px 2px 5px; }
+.pd-ty .chip { font-size: 12px; padding: 2px 9px 2px 5px; }
 .pd-rank {
   display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap;
-  padding: 3px 12px; border-radius: 999px; font-size: 11.5px; color: var(--muted);
+  padding: 3px 12px; border-radius: 999px; font-size: 12px; color: var(--muted);
   background: var(--surface-2); border: 1px solid var(--line);
 }
 .pd-rank b { font-size: 16px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
@@ -833,7 +846,7 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 /* 體質一行、招式一行 */
 .pd-tags + .pd-tags { margin-top: 14px; }
 .tag-pill {
-  font: inherit; font-size: 11.5px; font-weight: 600; line-height: 1.5;
+  font: inherit; font-size: 12px; font-weight: 600; line-height: 1.5;
   padding: 3px 10px; border-radius: 8px; cursor: pointer;
   border: 1px solid var(--line); background: var(--surface-2); color: var(--muted);
   transition: background .12s;
@@ -846,21 +859,21 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 .tag-pill:hover, .tag-pill.on { background: color-mix(in srgb, currentColor 16%, transparent); }
 .pd-why {
   margin: 9px 0 0; min-height: 2.6em;
-  font-size: 11.5px; line-height: 1.55; color: var(--muted);
+  font-size: 12px; line-height: 1.55; color: var(--muted);
 }
 .pd-why b { color: var(--text); }
 
 .pd-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
 .pd-col { min-width: 0; }
 .pd-sec + .pd-sec { margin-top: 14px; }
-.pd-sec h4 { margin: 0 0 7px; font-size: 11.5px; color: var(--muted); font-weight: 600; }
+.pd-sec h4 { margin: 0 0 7px; font-size: 12px; color: var(--muted); font-weight: 600; }
 
 .pd-row { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 5px; }
 .pd-label {
-  flex: none; width: 64px; font-size: 11.5px; font-variant-numeric: tabular-nums;
+  flex: none; width: 64px; font-size: 12px; font-variant-numeric: tabular-nums;
   color: var(--muted); line-height: 1.3; padding-top: 1px;
 }
-.pd-label small { display: block; font-size: 10px; font-weight: 400; opacity: .75; }
+.pd-label small { display: block; font-size: 11px; font-weight: 400; opacity: .75; }
 .pd-types { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .pd-types .chip { font-size: 11px; padding: 1px 7px 1px 4px; }
 .pd-types .dim { font-size: 11px; color: var(--muted); }
@@ -884,13 +897,13 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 /* 推薦的那幾招直接在清單裡放大，不用另外拉一條出來講同一件事 */
 .pd-move.rec { padding: 8px 9px; margin: 3px 0; background: var(--surface-2); }
 .pd-move.rec b { font-size: 15px; }
-.pd-move.rec .dim { font-size: 11.5px; }
+.pd-move.rec .dim { font-size: 12px; }
 .pd-move em {
-  margin-left: auto; font-style: normal; font-size: 9.5px; color: var(--accent);
+  margin-left: auto; font-style: normal; font-size: 11px; color: var(--accent);
   border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
   border-radius: 999px; padding: 1px 7px;
 }
-.pd-empty { font-size: 11.5px; color: var(--muted); }
+.pd-empty { font-size: 12px; color: var(--muted); }
 
 
 /* 被選起來的那幾列 */
@@ -938,9 +951,9 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 /* ── 我的箱子 ──────────────────────────────────────── */
 .bx-add { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; width: 100%; }
 .bx-pick { flex: 1 1 200px; min-width: 180px; }
-.bx-f { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.bx-f { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); white-space: nowrap; }
 .bx-f input {
-  font: inherit; font-size: 12.5px; padding: 6px 8px; border-radius: 8px;
+  font: inherit; font-size: 13px; padding: 6px 8px; border-radius: 8px;
   border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
   font-variant-numeric: tabular-nums; width: 68px;
 }
@@ -948,7 +961,7 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 .bx-iv input { width: 92px; }
 .bx-cp { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 60px; }
 .bx-go {
-  font: inherit; font-size: 12.5px; font-weight: 600; padding: 6px 14px; border-radius: 8px;
+  font: inherit; font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 8px;
   border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); cursor: pointer;
 }
 .bx-go:disabled { opacity: .4; cursor: not-allowed; }
@@ -978,11 +991,11 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
   padding: 10px 6px 12px; background: var(--surface-solid); border: 1px solid var(--line); border-radius: 8px;
 }
 .bx-threats b { font-size: 13px; line-height: 1.35; }
-.bx-types { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 7px; font-size: 11.5px; color: var(--muted); }
-.bx-ok, .bx-none { margin-top: 5px; font-size: 12.5px; font-weight: 600; color: var(--good); }
+.bx-types { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 7px; font-size: 12px; color: var(--muted); }
+.bx-ok, .bx-none { margin-top: 5px; font-size: 13px; font-weight: 600; color: var(--good); }
 .bx-none { color: var(--foe); }
 /* 只在空格和頓號斷行，不要把「2 盾能贏」拆開 */
-.bx-threats small { font-size: 11.5px; line-height: 1.45; color: var(--muted); word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
+.bx-threats small { font-size: 12px; line-height: 1.45; color: var(--muted); word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
 .bx-foe { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin: 16px 0 8px; }
 .bx-foe > span:first-child { color: var(--muted); font-size: 13px; }
 .bx-card .tbl-scroll { border: 1px solid var(--line); border-radius: 8px; }
@@ -1026,15 +1039,20 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 /* 頂點跟軸上的數字同色（.vb1–5 在下面，後蓋前） */
 .radar .dot { fill: var(--muted); }
 /* 軸標籤：名稱（小、灰）＋真實數值（大、照強弱上色）＋百分位（小、灰） */
-.radar .lbl { fill: var(--muted); font-size: 10.5px; }
+.radar .lbl { fill: var(--muted); font-size: 11px; }
 .radar .val { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.radar .pct { font-size: 10px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.radar .pct { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
 .radar .sub { font-size: 9px; fill: var(--muted); font-variant-numeric: tabular-nums; }
 .radar .vb1 { fill: var(--b1); }
 .radar .vb2 { fill: var(--b2); }
 .radar .vb3 { fill: var(--b3); }
 .radar .vb4 { fill: var(--b4); }
 .radar .vb5 { fill: var(--b5); }
+.radar .val.vb1 { fill: var(--b1-t); }
+.radar .val.vb2 { fill: var(--b2-t); }
+.radar .val.vb3 { fill: var(--b3-t); }
+.radar .val.vb4 { fill: var(--b4-t); }
+.radar .val.vb5 { fill: var(--b5-t); }
 /* CP 與耐久貼著圖的左右兩個下角 */
 .pd-cp {
   margin-left: 8px; font-size: 13px; font-weight: 700; color: var(--text);
@@ -1070,22 +1088,22 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 .pl-gauge .bar.en { height: 5px; }
 .pl-num { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 62px; }
 .pl-side.foe .pl-num { text-align: right; }
-.pl-num small { font-size: 10.5px; font-weight: 400; color: var(--muted); }
+.pl-num small { font-size: 11px; font-weight: 400; color: var(--muted); }
 .pl-num.en { display: inline-flex; align-items: center; gap: 1px; color: var(--warn); font-size: 12px; min-width: 62px; }
 .pl-side.foe .pl-num.en { justify-content: flex-end; }
 
 .pl-line { display: flex; align-items: center; gap: 6px; margin-top: 8px; min-height: 22px; font-size: 13px; }
 .pl-side.foe .pl-line { flex-direction: row-reverse; }
-.pl-line.prog { color: var(--muted); font-size: 11.5px; }
+.pl-line.prog { color: var(--muted); font-size: 12px; }
 .pl-line.trigger { color: var(--accent); }
 .pl-line.charged { font-weight: 700; }
 .pl-line.faint { color: var(--foe); font-weight: 700; }
 .pl-gain { display: inline-flex; align-items: center; gap: 1px; color: var(--warn); font-weight: 600; }
 
 .pl-clock { text-align: center; flex: none; padding: 0 4px; }
-.pl-clock b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; }
+.pl-clock b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
 .pl-clock span { display: block; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.pl-clock small { display: block; margin-top: 4px; font-size: 10.5px; color: var(--muted); }
+.pl-clock small { display: block; margin-top: 4px; font-size: 11px; color: var(--muted); }
 
 .pl-track { position: relative; margin: 14px 0 9px; }
 .pl-scrub {
@@ -1106,7 +1124,7 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 
 .pl-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .pl-bar button {
-  font: inherit; font-size: 12.5px; padding: 5px 10px; border-radius: 8px; cursor: pointer;
+  font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 8px; cursor: pointer;
   border: 1px solid var(--line); background: var(--surface-2); color: var(--muted);
 }
 .pl-bar button:hover { border-color: var(--accent); color: var(--text); }
@@ -1152,7 +1170,7 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 .tm-cell {
   position: relative;
   display: grid; grid-template-columns: 16px 1fr auto; gap: 6px; align-items: center;
-  padding: 6px 9px; border-radius: 999px; font-size: 11.5px; color: var(--muted);
+  padding: 6px 9px; border-radius: 999px; font-size: 12px; color: var(--muted);
   background: var(--surface-2);
   /* outline 不占位置，所以外框粗細變化不會讓十八格位移 */
   outline: 0 solid transparent; outline-offset: -2px; transition: outline-width .1s, outline-color .1s;
@@ -1170,7 +1188,7 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 
 /* 記號與圖例的顏色跟著那一段走（SVG 吃 currentColor） */
 .ef-w2 > .tm-mk, .tm-lg.ef-w2 { color: var(--ef-w2); }
-.ef-w1 > .tm-mk, .tm-lg.ef-w1 { color: var(--ef-w1); }
+.ef-w1 > .tm-mk, .tm-lg.ef-w1 { color: var(--ef-w1-t); }
 .ef-r1 > .tm-mk, .tm-lg.ef-r1 { color: var(--ef-r1); }
 .ef-r2 > .tm-mk, .tm-lg.ef-r2 { color: var(--ef-r2); }
 .ef-r3 > .tm-mk, .tm-lg.ef-r3 { color: var(--ef-r3); }
@@ -1209,7 +1227,7 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
    整個名稱用視覺隱藏而不是 display:none，報讀軟體還是念得到全名 */
 @container (max-width: 420px) {
   .tm-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .tm-cell { gap: 4px; padding: 6px 8px; font-size: 12.5px; }
+  .tm-cell { gap: 4px; padding: 6px 8px; font-size: 13px; }
   .tm-name:not(.short) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
   .tm-name.short { display: block; }
   /* 名稱與右邊記號之間的空白變窄了，中點也跟著往左 */
@@ -1225,7 +1243,7 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 /* 名字不折行：窄螢幕折起來會變成「美錄梅／塔」，寧可整張表橫捲 */
 .tbl .nm-txt { display: inline-flex; flex-direction: column; line-height: 1.25; min-width: 0; white-space: nowrap; }
 .tbl .nm-txt b { font-size: 15px; font-weight: 600; }
-.tbl .nm-txt small { font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.tbl .nm-txt small { font-size: 11px; font-variant-numeric: tabular-nums; }
 .tbl td.rk .rk-n { font-size: 14px; font-weight: 600; }
 .tbl td.rk .rk-n.top { color: var(--accent); }
 .tbl .mv {
@@ -1259,12 +1277,12 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 /* 倍率搬到欄標題之後格子就沒有顏色線索了。解析卡那張表不敢整片上色是因為
    十八格混在一起，這裡欄位本身就是分組，整欄同一個淡色反而是一道五階的梯度 */
 .tg-cells .tm-cell.ef-w1 { background: color-mix(in srgb, var(--ef-w1) 19%, var(--surface-2)); }
-.tg-cells .tm-cell.ef-w1 .tm-name { color: color-mix(in srgb, var(--ef-w1) 85%, var(--text)); }
+.tg-cells .tm-cell.ef-w1 .tm-name { color: var(--ef-w1-t); }
 .tg-cells .tm-cell.ef-r1 { background: color-mix(in srgb, var(--ef-r1) 18%, var(--surface-2)); }
 .tg-cells .tm-cell.ef-r1 .tm-name { color: color-mix(in srgb, var(--ef-r1) 80%, var(--text)); }
 
 /* 圖示放大，雙重的那兩欄又更大一圈——強弱本來就該長得不一樣大 */
-.tg-cells .tm-cell { display: flex; justify-content: center; gap: 7px; padding: 7px 8px; font-size: 12.5px; }
+.tg-cells .tm-cell { display: flex; justify-content: center; gap: 7px; padding: 7px 8px; font-size: 13px; }
 .tg-cells .tm-name { flex: 0 1 auto; }
 .tg-col[data-b='2'] .tm-cell, .tg-col[data-b='-2'] .tm-cell { gap: 2px 9px; padding: 8px; font-size: 14px; font-weight: 600; }
 /* 雙重抵抗是唯一倍率會變的一桶，數字只好留在格子裡；放大之後一行塞不下，
@@ -1280,10 +1298,10 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
   color: var(--muted); white-space: nowrap;
 }
 /* 訊號放在數字上，標題本身維持灰色——跟解析卡那張克制表同一個規矩 */
-.tg-col h4 em { font-style: normal; font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tg-col h4 em { font-style: normal; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .tg-col h4 span { margin-left: auto; font-size: 15px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
 .tg-col[data-b='2'] h4 span { color: var(--ef-w2); }
-.tg-col[data-b='1'] h4 span { color: var(--ef-w1); }
+.tg-col[data-b='1'] h4 span { color: var(--ef-w1-t); }
 .tg-col[data-b='-1'] h4 span { color: var(--ef-r1); }
 .tg-col[data-b='-2'] h4 span { color: var(--ef-r2); }
 .tg-col.empty { opacity: .4; }
@@ -1292,8 +1310,8 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
    欄標題是寬度下限，所以字級要跟著縮，不然「雙重被剋 ×2.56」會換行 */
 @media (max-width: 900px) {
   .tg-grid { --tgw: 96px; column-gap: 18px; }
-  .tg-col h4 { font-size: 10.5px; }
-  .tg-col h4 em { font-size: 10px; }
+  .tg-col h4 { font-size: 11px; }
+  .tg-col h4 em { font-size: 11px; }
   .tg-col h4 span { font-size: 14px; }
 }
 /* 手機上五欄並排會剩兩個字的寬度，改成三排：
@@ -1320,21 +1338,21 @@ html:has(dialog[open]) .wm { right: var(--sbw, 0px); }
 .cup-types { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
 @media (max-width: 860px) { .cup-types { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); } }
 .cup-types button, .cup-out {
-  font: inherit; font-size: 12.5px; padding: 5px 8px; border-radius: 8px; cursor: pointer;
+  font: inherit; font-size: 13px; padding: 5px 8px; border-radius: 8px; cursor: pointer;
   border: 1px solid var(--line); background: var(--surface-2); color: var(--muted);
 }
 .cup-types button:hover, .cup-out:hover { border-color: var(--accent); }
 .cup-types button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 .cup-ban { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 /* 兩排的標籤一樣寬，後面的選單才會對齊 */
-.cup-label { font-size: 11.5px; color: var(--muted); }
+.cup-label { font-size: 12px; color: var(--muted); }
 .cup-ban > .cup-label { min-width: 3em; }
 p.cup-label { margin: 0 0 7px; }
 .cup-pick { flex: 0 1 300px; max-width: 300px; min-width: 0; }
 .cup-out { display: inline-flex; align-items: center; gap: 4px; color: var(--text); }
 .cup-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; margin-top: 14px; }
 .cup-opts { display: flex; flex-wrap: wrap; gap: 6px 16px; }
-.cup-opts label { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer; }
+.cup-opts label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
 .cup-opts input { accent-color: var(--accent); margin: 0; }
 .cup-count { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
 .cup-count b { color: var(--text); }
@@ -1351,10 +1369,10 @@ p.cup-label { margin: 0 0 7px; }
   background: none; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer;
 }
 .cup-foe-txt { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.cup-foe-txt b { font-size: 13.5px; font-weight: 600; }
+.cup-foe-txt b { font-size: 14px; font-weight: 600; }
 .cup-foe-txt b .tic { vertical-align: -2px; margin-right: 3px; }
 .cup-foe-txt b .mk { display: inline-block; color: var(--accent); }
-.cup-foe-txt > span { display: flex; flex-wrap: wrap; gap: 1px 9px; font-size: 11.5px; color: var(--muted); }
+.cup-foe-txt > span { display: flex; flex-wrap: wrap; gap: 1px 9px; font-size: 12px; color: var(--muted); }
 .cup-foe-txt small { font-size: 11px; color: var(--muted); }
 .cup-foe-txt small.cup-warn { color: var(--warn); }
 .cup-mv { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
@@ -1365,9 +1383,9 @@ p.cup-label { margin: 0 0 7px; }
 .cup-team { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .cup-team > li { display: flex; align-items: flex-start; gap: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); padding: 8px; min-width: 0; }
 @media (max-width: 860px) { .cup-team { grid-template-columns: minmax(0, 1fr); } }
-.cup-won, .cup-foe-txt > .cup-won { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 4px; margin-top: 10px; font-size: 11.5px; color: var(--muted); }
+.cup-won, .cup-foe-txt > .cup-won { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 4px; margin-top: 10px; font-size: 12px; color: var(--muted); }
 .cup-foe-txt > .cup-won + .cup-won { margin-top: 4px; }
-.cup-foe-txt .cup-won > b { flex: none; width: 38px; font-size: 11.5px; font-weight: 400; }
+.cup-foe-txt .cup-won > b { flex: none; width: 38px; font-size: 12px; font-weight: 400; }
 .cup-foe-txt .cup-won.only > b { color: var(--good); font-weight: 700; }
 .cup-hard { margin: 9px 0 0; color: var(--warn); }
 .lg-team-head h3 small { margin-left: 9px; font-size: 12px; font-weight: 400; color: var(--muted); }
@@ -1392,7 +1410,7 @@ p.cup-label { margin: 0 0 7px; }
 .cup-page h1 { margin: 18px 0 12px; font-size: 24px; }
 .cup-page h2 { margin: 0 0 9px; font-size: 16px; }
 .cup-page section:not(.cup-card) { margin-top: 24px; }
-.cup-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 14px; margin: 0; font-size: 13.5px; line-height: 1.6; }
+.cup-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 14px; margin: 0; font-size: 14px; line-height: 1.6; }
 .cup-facts dt { color: var(--muted); }
 .cup-facts dd { margin: 0; }
 .cup-cta { display: block; padding: 12px 16px; border-radius: var(--radius); background: var(--accent); color: var(--on-accent); font-weight: 600; text-align: center; text-decoration: none; }
@@ -1414,10 +1432,10 @@ p.cup-label { margin: 0 0 7px; }
   .cup-list .pk-name { grid-column: 2; grid-row: 1; }
   .cup-list .pk-score { grid-column: 3; grid-row: 1; }
   /* 表頭收起來了，分數是什麼要另外寫 */
-  .cup-list .pk-score::before { content: attr(data-label); margin-right: 5px; font-size: 11.5px; color: var(--muted); }
+  .cup-list .pk-score::before { content: attr(data-label); margin-right: 5px; font-size: 12px; color: var(--muted); }
   .cup-list .pk-moves, .cup-list .pk-lose { grid-column: 2 / -1; width: auto; }
   .cup-list .pk-lose:not(:has(img)) { display: none; }
-  .cup-list .pk-lose .cup-moves::before { content: '打不贏'; font-size: 11.5px; color: var(--muted); }
+  .cup-list .pk-lose .cup-moves::before { content: '打不贏'; font-size: 12px; color: var(--muted); }
 }
 .cup-field { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .cup-field li { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 13px; }
@@ -1428,14 +1446,14 @@ p.cup-label { margin: 0 0 7px; }
 .cup-foe-txt { flex: 1; }
 .cup-lead { display: flex; align-items: center; gap: 4px; margin-bottom: 3px; }
 .lg-lead { flex: 1; min-width: 0; }
-.lg-lead .combo input { font-weight: 600; font-size: 13.5px; padding: 5px 9px; background: var(--surface-solid); }
+.lg-lead .combo input { font-weight: 600; font-size: 14px; padding: 5px 9px; background: var(--surface-solid); }
 .lg-lead .combo ul { min-width: 230px; }
 .lg-team-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 7px; }
 .lg-cta { margin-top: 24px; }
 
 /* 「隊伍」底下的切換列：自己組隊、各聯盟與各盃的推薦。比上面的分頁小一號，看得出是下一層 */
 .picks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 14px; }
-.picks a { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-solid); color: var(--muted); font-size: 12.5px; text-decoration: none; transition: .12s; }
+.picks a { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-solid); color: var(--muted); font-size: 13px; text-decoration: none; transition: .12s; }
 .picks a:hover { border-color: var(--accent); color: var(--text); }
 .picks a[aria-current] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 .picks > span { margin: 0 2px 0 8px; font-size: 12px; color: var(--muted); }
@@ -1488,7 +1506,7 @@ p.cup-label { margin: 0 0 7px; }
   .moves.charged > thead th:nth-child(n + 5), .moves.fast > thead th:nth-child(n + 7), .expo > thead th:nth-child(5) { display: none; }
   .m-rows .nm .mv-name { white-space: normal; }
   .m-rows.moves > tbody > tr > .buff { grid-area: 2 / 1; color: var(--muted); }
-  .m-rows.moves > tbody > tr > .users { grid-row: 2; grid-column: 2 / -1; color: var(--muted); font-size: 11.5px; }
+  .m-rows.moves > tbody > tr > .users { grid-row: 2; grid-column: 2 / -1; color: var(--muted); font-size: 12px; }
   .moves .users::before { content: '會的隻數 '; }
   .m-rows.expo > tbody > tr > .nm { white-space: normal; }
   .expo .nm .mv-nums { display: flex; margin: 3px 0 0; }
@@ -1501,7 +1519,7 @@ p.cup-label { margin: 0 0 7px; }
   .m-rows.cupt > tbody > tr > .nm { order: 1; flex: 1 1 0; white-space: normal; }
   .cupt .nm > small { white-space: nowrap; }
   .m-rows.cupt > tbody > tr > .rate { order: 2; font-size: 13px; }
-  .cupt .rate::before { content: '模擬勝率'; margin-right: 5px; font-size: 11.5px; color: var(--muted); }
+  .cupt .rate::before { content: '模擬勝率'; margin-right: 5px; font-size: 12px; color: var(--muted); }
   .m-rows.cupt > tbody > tr > .avg { order: 3; flex: 1 0 100%; height: 0; overflow: hidden; }
   .m-rows.cupt > tbody > tr > .vs { order: 4; display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; border-radius: 6px; }
   .m-rows .cup-detail { position: static; width: auto; }
@@ -1552,7 +1570,7 @@ p.cup-label { margin: 0 0 7px; }
 .fold-txt small { font-size: 11px; color: var(--muted); }
 .fold-txt b { font-size: 14px; font-weight: 600; }
 .fold-txt b .tic { vertical-align: -2px; margin-left: 2px; }
-.fold-txt > span { display: flex; flex-wrap: wrap; gap: 1px 9px; font-size: 11.5px; color: var(--muted); }
+.fold-txt > span { display: flex; flex-wrap: wrap; gap: 1px 9px; font-size: 12px; color: var(--muted); }
 .fold-go { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--accent); }
 .fold-x { margin: -10px 0 -10px auto; min-height: 40px; padding: 0 4px; border: 0; background: none; color: var(--accent); font-size: 12px; letter-spacing: 0; cursor: pointer; }
 @media (max-width: 720px) {

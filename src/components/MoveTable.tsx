@@ -8,6 +8,7 @@ import SortHead, { type Sort } from '@/components/SortHead';
 import TypePicker from '@/components/TypePicker';
 import { dpe, fastRates, isFast } from '@/lib/analysis';
 import type { AppData } from '@/lib/app-data';
+import { rowKeys } from '@/lib/row-keys';
 import { TYPE_ZH } from '@/lib/typeChart';
 import { zhName, type MoveData } from '@/lib/types';
 
@@ -170,15 +171,14 @@ export default function MoveTable({ data }: { data: AppData }) {
             </tr>
           </thead>
           <tbody>
-            {shown.map((r) => (
+            {shown.map((r, i) => (
               // 整列可以點：點一下丟進上面的打擊計算，再點一下拿掉
               <tr
                 key={r.m.id}
                 className={picked.includes(r.m.id) ? 'on' : undefined}
                 aria-selected={picked.includes(r.m.id)}
                 title="點一下加進上面的打擊計算（最多三招）"
-                style={{ cursor: 'pointer' }}
-                onClick={() => togglePick(r.m.id)}
+                {...rowKeys(i, () => togglePick(r.m.id))}
               >
                 <td className="left nm">
                   <TypeIcon type={r.m.type} size={14} />

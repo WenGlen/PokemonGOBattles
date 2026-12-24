@@ -10,6 +10,7 @@ import {
   type MoveExposure, type Threat,
 } from '@/lib/analysis';
 import type { AppData, SideConfig } from '@/lib/app-data';
+import { rowKeys } from '@/lib/row-keys';
 import { encodeSide, readParam, readSides, writeUrl } from '@/lib/share-url';
 import type { LeagueCp } from '@/lib/stats';
 import { effClass, TYPE_ZH } from '@/lib/typeChart';
@@ -241,12 +242,12 @@ function ThreatList({ threats, team, side }: { threats: Threat[]; team: PokemonD
           </tr>
         </thead>
         <tbody>
-          {shown.map((t) => (
+          {shown.map((t, n) => (
             <Fragment key={t.id}>
               <tr
                 className={t.beats === 3 ? 'hot' : ''}
-                onClick={() => setOpen(open === t.id ? null : t.id)}
-                style={{ cursor: 'pointer' }}
+                aria-expanded={open === t.id}
+                {...rowKeys(n, () => setOpen(open === t.id ? null : t.id))}
               >
                 <td className="num dim">{t.rank}</td>
                 <td className="left nm">

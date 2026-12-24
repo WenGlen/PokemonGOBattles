@@ -13,6 +13,7 @@ import type { AppData, SideConfig } from '@/lib/app-data';
 import {
   baseId, cupDefaults, isEligible, MAX_FOES, NO_RULES, pickTeams, PRESETS, sameCup, SHIELDS, swapLead, winsOf, type CupPick, type CupRules,
 } from '@/lib/cup';
+import { rowKeys } from '@/lib/row-keys';
 import { encodeCup, writeUrl } from '@/lib/share-url';
 import { LEAGUES, type LeagueCp } from '@/lib/stats';
 import { zhName, type MoveData, type PokemonData } from '@/lib/types';
@@ -233,7 +234,7 @@ function PickTable({ data, picks, foes, rankOf }: {
             const moves = [x.cfg.fast, ...x.cfg.charged].map((id) => data.moveById.get(id ?? '')).filter(Boolean) as MoveData[];
             return (
               <Fragment key={x.p.id}>
-                <tr onClick={() => setOpen(on ? null : x.p.id)} style={{ cursor: 'pointer' }}>
+                <tr aria-expanded={on} {...rowKeys(i, () => setOpen(on ? null : x.p.id))}>
                   <td className="num dim no">{i + 1}</td>
                   <td className="num rate"><b>{pct(x.rate)}</b></td>
                   <td className="left nm nowrap">

@@ -44,7 +44,7 @@ export default function DamageCalc({ data, picked, onRemove }: {
     setStab((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
   return (
-    <section className="blk narrow dc">
+    <section className="blk dc">
       <div className="blk-head">
         <h3>打擊計算</h3>
       </div>

@@ -9,6 +9,7 @@ import TypePicker from '@/components/TypePicker';
 import { ALL_TYPES } from '@/lib/analysis';
 import type { AppData } from '@/lib/app-data';
 import type { Box } from '@/lib/collection';
+import { rowKeys } from '@/lib/row-keys';
 import { buildContexts, buildRows } from '@/lib/rows';
 import { suggestedBuild, type LeagueCp } from '@/lib/stats';
 import { effBucket, effClass, effectiveness, TYPE_ZH } from '@/lib/typeChart';
@@ -176,15 +177,14 @@ export default function TypeTab({ data, cp, box }: { data: AppData; cp: LeagueCp
               </tr>
             </thead>
             <tbody>
-              {shown.slice(0, 400).map((r) => {
+              {shown.slice(0, 400).map((r, i) => {
                 const on = picked.includes(r.p.id);
                 return (
                   <tr
                     key={r.p.id}
                     className={on ? 'on' : undefined}
                     aria-selected={on}
-                    onClick={() => toggle(r.p.id)}
-                    style={{ cursor: 'pointer' }}
+                    {...rowKeys(i, () => toggle(r.p.id))}
                   >
                     <td className="num rk">
                       <span className={`rk-n${r.rank !== null && r.rank <= 3 ? ' top' : ''}`}>{r.rank ?? '—'}</span>
