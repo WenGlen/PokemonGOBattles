@@ -19,6 +19,7 @@
 import { writeFileSync, readFileSync, existsSync, mkdirSync, appendFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { extendLinkIds, formatLinkIds } from './lib/link-ids.mjs';
 import { SOURCES, TYPES, fetchJson, calcCP } from './lib/sources.mjs';
 import { fetchZhNames, zhMoveNames, normalizeBundle, normalizeRankings, released } from './lib/normalize.mjs';
 import { diffBundles, diffRankings, isNotable, describe } from './lib/diff.mjs';
@@ -319,6 +320,10 @@ async function main() {
   };
   const metaJson = JSON.stringify(meta, null, 2);
 
+  // 讀不到就停下來，不能重編一份：編號換掉，別人手上的連結會全部指錯
+  const linkIds = JSON.parse(readFileSync(join(DATA_DIR, 'link-ids.json'), 'utf8'));
+  const linkIdsJson = formatLinkIds(extendLinkIds(linkIds, bundle));
+
   mkdirSync(PUBLIC_DIR, { recursive: true });
   for (const dir of [DATA_DIR, PUBLIC_DIR]) {
     writeFileSync(join(dir, 'gamemaster.json'), bundleJson);
@@ -326,6 +331,9 @@ async function main() {
     writeFileSync(join(dir, 'changelog.json'), changelogJson);
     writeFileSync(join(dir, 'meta.json'), metaJson);
   }
+
+  // 只在建置時打包進程式，不用放 public
+  writeFileSync(join(DATA_DIR, 'link-ids.json'), linkIdsJson);
 
   console.log('\n─── 產出 ───');
   console.log(`  data/gamemaster.json  ${(Buffer.byteLength(bundleJson) / 1024).toFixed(0)} KB  （原始 ${(gmBytes / 1024).toFixed(0)} KB）`);

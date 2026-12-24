@@ -301,11 +301,11 @@ function PickTable({ data, picks, foes, rankOf }: {
  * 這裡不看排名：先照規則篩出誰能參賽，再把每一隻拿去打「你最近常遇到的」那幾隻。
  */
 export default function CupTab({ data, cp }: { data: AppData; cp: LeagueCp }) {
-  const { rules, foes, setRules, setFoes, shared } = useCupStore(cp);
+  const { rules, foes, leads, setRules, setFoes, setLeads, shared } = useCupStore(cp);
   const [open, setOpen] = useState<string | null>(null);
 
-  // 設定同步到網址，複製出去就是同一個盃、同一份名單
-  useEffect(() => writeUrl('cup', { cp: String(cp), ...encodeCup({ rules, foes }) }), [cp, rules, foes]);
+  // 設定同步到網址，複製出去就是同一個盃、同一份名單、同樣的隊伍
+  useEffect(() => writeUrl('cup', { cp: String(cp), ...encodeCup({ rules, foes, leads }) }), [cp, rules, foes, leads]);
 
   const rankOf = useMemo(() => new Map(data.rowsFor(cp).map((r, i) => [r.id, i + 1])), [data, cp]);
   const ranked = useMemo(() => new Set(rankOf.keys()), [rankOf]);
@@ -341,8 +341,7 @@ export default function CupTab({ data, cp }: { data: AppData; cp: LeagueCp }) {
   const league = LEAGUES.find((l) => l.cp === cp)!.name;
   const best = picks[0];
   const initial = useMemo(() => pickTeams(picks), [picks]);
-  /** 第幾隊的第一隻換成誰。加減對手還留著，只是隊友重配 */
-  const [leads, setLeads] = useState<Record<number, string>>({});
+  /** 照換過的第一隻（leads）重配隊友。加減對手時換過的還留著 */
   const teams = useMemo(() => Object.entries(leads).reduce((list, [k, id]) => {
     const i = Number(k);
     const lead = picks.find((x) => x.p.id === id);
@@ -352,7 +351,8 @@ export default function CupTab({ data, cp }: { data: AppData; cp: LeagueCp }) {
   }, initial), [initial, leads, picks]);
   const leadList = useMemo(() => picks.map((x) => x.p), [picks]);
   /** 連結裡有寶可夢或招式已經不在資料裡 */
-  const stale = shared && (rows.length < foes.length || rows.some((r) => !r.valid));
+  const stale = shared && (rows.length < foes.length || rows.some((r) => !r.valid)
+    || Object.values(leads).some((id) => !data.monById.has(id)));
 
   return (
     <>
@@ -403,7 +403,12 @@ export default function CupTab({ data, cp }: { data: AppData; cp: LeagueCp }) {
             {teams.map((team, i) => (
               <TeamBlock
                 key={i} n={i + 1} team={team} foes={vsMons} moveById={data.moveById} list={leadList}
-                onLead={(id) => { track('team', id, cp); setLeads({ ...leads, [i]: id }); }}
+                onLead={(id) => {
+                  track('team', id, cp);
+                  const { [i]: _, ...rest } = leads;
+                  // 選回原本推薦的那隻就當沒換過
+                  setLeads(id === initial[i]?.[0].p.id ? rest : { ...rest, [i]: id });
+                }}
               />
             ))}
           </div>

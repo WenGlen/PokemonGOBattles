@@ -9,6 +9,7 @@
  */
 
 import gmJson from '../data/gamemaster.json';
+import linkIds from '../data/link-ids.json';
 import type { GameMaster, Loadout, MoveData, PokemonData } from '../src/lib/types';
 import { simulate, damage, TURN_MS } from '../src/lib/battle';
 import { suggestedBuild } from '../src/lib/stats';
@@ -17,6 +18,7 @@ import { defenseProfile } from '../src/lib/analysis';
 import { battleStats } from '../src/lib/stats';
 import { byRate, guessMoves, isEligible, isMega, matchup, pickTeam, PRESETS, sameCup, swapLead, teamRoles, teamsClash, toPick, winsOf } from '../src/lib/cup';
 import { encodeCup, readCup } from '../src/lib/share-url';
+import { MON_MAX, MOVE_MAX, packLink, unpackLink } from '../src/lib/link-code';
 
 const gm = gmJson as unknown as GameMaster;
 const monById = new Map(gm.pokemon.map((p) => [p.id, p]));
@@ -296,13 +298,37 @@ console.log('\n── C. 屬性相剋的分桶 ──');
     JSON.stringify(roles) === JSON.stringify({ each: [{ only: [0], also: [1] }, { only: [], also: [1] }, { only: [2], also: [] }], none: [3] }));
 
   const cupLink = {
-    rules: { ...PRESETS[3].rules, shadow: false },
+    rules: { ...PRESETS[3].rules, types: [...PRESETS[3].rules.types].sort(), noTypes: [...PRESETS[3].rules.noTypes].sort(), shadow: false },
     foes: [{ id: 'umbreon', fast: 'SNARL', charged: ['FOUL_PLAY', 'LAST_RESORT'] as [string, string], shields: 1 },
       { id: 'mimikyu', fast: 'SHADOW_CLAW', charged: ['PLAY_ROUGH', null] as [string, null], shields: 1 }],
+    leads: { 0: 'melmetal', 2: 'quagsire_shadow' },
   };
-  t('特別盃：連結寫出去再讀回來一樣，沒帶設定就當沒有',
+  t('特別盃：連結寫出去再讀回來一樣（含換過的第一隻），沒帶設定就當沒有',
     JSON.stringify(readCup(new URLSearchParams(new URLSearchParams(encodeCup(cupLink)).toString()))) === JSON.stringify(cupLink)
     && readCup(new URLSearchParams('cp=1500')) === null);
+
+  /** 欄位和屬性的順序不影響，其他要一模一樣 */
+  const flat = (q: Record<string, string> | null) => q && JSON.stringify(Object.entries(q)
+    .map(([k, v]) => [k, k === 't' || k === 'n' ? v.split('.').sort().join('.') : v]).sort());
+  const links: [string, Record<string, string>][] = [
+    ['sim', { cp: '1500', a: 'melmetal.THUNDER_SHOCK.DOUBLE_IRON_BASH.DYNAMIC_PUNCH.1', b: 'mimikyu.SHADOW_CLAW.PLAY_ROUGH.0.2', s: 'energy' }],
+    ['team', { cp: '10000', t1: 'melmetal.THUNDER_SHOCK.DOUBLE_IRON_BASH.0.0', t2: 'mimikyu.SHADOW_CLAW.SHADOW_SNEAK.PLAY_ROUGH.1', t3: 'cramorant.PECK.SURF.FLY.2', side: 'foe', top: '100', os: '2' }],
+    ['cup', { cp: '2500', ...encodeCup(cupLink) }],
+    ['cup', { cp: '1500', ...encodeCup({ rules: PRESETS[0].rules, foes: [] }) }],
+  ];
+  const codes = links.map(([tab, q]) => packLink(tab, q));
+  t('短網址：壓短再還原一樣', links.every(([, q], i) => codes[i] !== null && flat(unpackLink(codes[i]!)) === flat(q)),
+    codes.map((c) => c?.length).join('／') + ' 字');
+  t('短網址：少一個字、錯一個字、不認得的寶可夢都擋得住',
+    codes.every((c) => unpackLink(c!.slice(0, -1)) === null && unpackLink(c!.slice(0, -1) + (c!.endsWith('A') ? 'B' : 'A')) === null)
+    && unpackLink('zzz') === null && packLink('sim', { ...links[0][1], a: 'nosuchmon.A.B.0.1' }) === null);
+  // 已經發出去的連結。這一條掛了代表編號表或格式被動過，別人手上的連結會打開成別隻
+  t('短網址：以前發出去的連結打開還是同一場', flat(unpackLink('a1Ru9Izi12dDHAYOu')) === flat(links[0][1]));
+  t('短網址：編號表涵蓋全部寶可夢和招式，沒有重複，也還沒滿',
+    gm.pokemon.every((p) => linkIds.mons.includes(p.id)) && gm.moves.every((m) => linkIds.moves.includes(m.id))
+    && new Set(linkIds.mons).size === linkIds.mons.length && new Set(linkIds.moves).size === linkIds.moves.length
+    && linkIds.types.length === 18 && linkIds.mons.length < MON_MAX - 100 && linkIds.moves.length < MOVE_MAX - 30,
+    `${linkIds.mons.length} 隻、${linkIds.moves.length} 招`);
 }
 
 // ── B. 對 pvpoke 排名的外部對帳 ──

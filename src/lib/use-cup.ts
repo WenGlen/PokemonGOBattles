@@ -7,7 +7,7 @@ import {
   byRate, cupDefaults, matchup, MAX_FOES, NO_RULES, toPick,
   type CupPick, type CupRules, type Ratings,
 } from './cup';
-import { encodeCup, readCup } from './share-url';
+import { encodeCup, readCup, type CupLeads } from './share-url';
 import type { LeagueCp } from './stats';
 import type { Loadout, PokemonData } from './types';
 
@@ -19,6 +19,8 @@ interface Saved {
   rules: CupRules;
   /** 聯盟 CP → 遭遇名單。每個聯盟會遇到的寶可夢不一樣，所以分開存 */
   foes: Record<string, SideConfig[]>;
+  /** 聯盟 CP → 推薦隊伍裡自己換過的第一隻 */
+  leads: Record<string, CupLeads>;
 }
 
 const strings = (x: unknown): string[] =>
@@ -45,6 +47,10 @@ function saneRules(x: unknown): CupRules {
   };
 }
 
+/** 換過的第一隻：位置要是一位數，寶可夢要是文字 */
+const saneLeads = (x: unknown): CupLeads =>
+  Object.fromEntries(Object.entries(x ?? {}).filter(([i, id]) => /^\d$/.test(i) && typeof id === 'string' && id));
+
 function read(): Saved {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {};
@@ -52,10 +58,12 @@ function read(): Saved {
     for (const [cp, list] of Object.entries(raw.foes ?? {})) {
       if (Array.isArray(list)) foes[cp] = (list.map(saneFoe).filter(Boolean) as SideConfig[]).slice(0, MAX_FOES);
     }
-    return { rules: saneRules(raw.rules), foes };
+    const leads: Saved['leads'] = {};
+    for (const [cp, x] of Object.entries(raw.leads ?? {})) leads[cp] = saneLeads(x);
+    return { rules: saneRules(raw.rules), foes, leads };
   } catch {
     // 無痕視窗、關掉網站資料、JSON 壞掉——都當成第一次來
-    return { rules: NO_RULES, foes: {} };
+    return { rules: NO_RULES, foes: {}, leads: {} };
   }
 }
 
@@ -75,7 +83,9 @@ function write(next: Saved) {
  */
 let visiting: Saved | null = null;
 
-const link = (s: Saved, cp: LeagueCp) => JSON.stringify(encodeCup({ rules: s.rules, foes: s.foes[cp] ?? NO_FOES }));
+const link = (s: Saved, cp: LeagueCp) => JSON.stringify(encodeCup({
+  rules: s.rules, foes: s.foes[cp] ?? NO_FOES, leads: s.leads[cp],
+}));
 
 /** 一打開要顯示哪一份：連結的，還是自己存的 */
 function start(cp: LeagueCp): { saved: Saved; shared: boolean } {
@@ -83,7 +93,11 @@ function start(cp: LeagueCp): { saved: Saved; shared: boolean } {
   const raw = readCup();
   if (!raw) return { saved: visiting ?? own, shared: visiting !== null };
 
-  const linked: Saved = { rules: saneRules(raw.rules), foes: { [cp]: raw.foes.slice(0, MAX_FOES) } };
+  const linked: Saved = {
+    rules: saneRules(raw.rules),
+    foes: { [cp]: raw.foes.slice(0, MAX_FOES) },
+    leads: { [cp]: saneLeads(raw.leads) },
+  };
   // 自己的設定平常就寫在網址上，重新整理讀到的是同一份
   if (link(linked, cp) === link(own, cp)) {
     visiting = null;
@@ -100,7 +114,7 @@ function start(cp: LeagueCp): { saved: Saved; shared: boolean } {
 }
 
 /**
- * 參賽規則與遭遇名單，存在 localStorage，重新整理不會不見。
+ * 參賽規則、遭遇名單與換過的第一隻，存在 localStorage，重新整理不會不見。
  * 只能在資料載好之後才掛載的元件裡用：第一次 render 就會讀網址和 localStorage。
  */
 export function useCupStore(cp: LeagueCp) {
@@ -115,8 +129,10 @@ export function useCupStore(cp: LeagueCp) {
   return {
     rules: saved.rules,
     foes: saved.foes[cp] ?? NO_FOES,
+    leads: saved.leads[cp] ?? NO_LEADS,
     setRules: (rules: CupRules) => save({ ...saved, rules }),
     setFoes: (foes: SideConfig[]) => save({ ...saved, foes: { ...saved.foes, [cp]: foes } }),
+    setLeads: (leads: CupLeads) => save({ ...saved, leads: { ...saved.leads, [cp]: leads } }),
     /** 現在看的是連結帶來的，改了不會動到自己存的 */
     shared,
   };
@@ -124,6 +140,7 @@ export function useCupStore(cp: LeagueCp) {
 
 /** 固定同一個空陣列，不然每次 render 都是新的，會一直重算 */
 const NO_FOES: SideConfig[] = [];
+const NO_LEADS: CupLeads = {};
 
 /* ── 分批計算 ──────────────────────────────────────── */
 
