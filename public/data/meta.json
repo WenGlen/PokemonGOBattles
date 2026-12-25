@@ -1,6 +1,6 @@
 {
-  "fetchedAt": "2026-12-24T13:50:05.845Z",
-  "gamemasterTimestamp": "2026-12-23 01:49:20",
+  "fetchedAt": "2026-12-25T00:34:15.022Z",
+  "gamemasterTimestamp": "2026-12-24 17:14:30",
   "source": {
     "url": "https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/gamemaster.min.json",
     "repo": "pvpoke/pvpoke",
@@ -16,14 +16,14 @@
     "apiLangEn": "9"
   },
   "lastSourceCommit": {
-    "date": "2026-12-23T01:03:52Z",
-    "message": "Mega stats, move stats, Silvally moveset"
+    "date": "2026-12-24T16:19:30Z",
+    "message": "Temporary bans to Holiday Cup"
   },
   "counts": {
     "pokemon": 1624,
     "moves": 363
   },
-  "changelogEntries": 52,
+  "changelogEntries": 53,
   "checks": [
     {
       "name": "資料源可達",
@@ -33,12 +33,12 @@
     {
       "name": "有 timestamp",
       "ok": true,
-      "detail": "2026-12-23 01:49:20"
+      "detail": "2026-12-24 17:14:30"
     },
     {
       "name": "資料夠新（≤14 天）",
       "ok": true,
-      "detail": "距今 1.5 天"
+      "detail": "距今 0.3 天"
     },
     {
       "name": "寶可夢數量合理",
