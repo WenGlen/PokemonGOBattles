@@ -69,3 +69,10 @@ export function suggestedBuild(
   if (d) return { level: d[0], ivs: [d[1], d[2], d[3]] };
   return { level: 40, ivs: [15, 15, 15] };
 }
+
+/**
+ * 要不要用到 XL 糖果：建議等級超過 40 就要，一般人很難湊齊。
+ * 大師聯盟每一隻都要練滿，分不出難易，一律算不用。
+ */
+export const needsXL = (p: PokemonData, cp: LeagueCp): boolean =>
+  cp !== 10000 && suggestedBuild(p, cp).level > 40;

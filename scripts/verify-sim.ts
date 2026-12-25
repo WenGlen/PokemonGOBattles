@@ -15,7 +15,7 @@ import { simulate, damage, TURN_MS } from '../src/lib/battle';
 import { suggestedBuild } from '../src/lib/stats';
 import { effBucket, effectiveness, MULT, TYPE_ZH } from '../src/lib/typeChart';
 import { defenseProfile } from '../src/lib/analysis';
-import { battleStats } from '../src/lib/stats';
+import { battleStats, needsXL } from '../src/lib/stats';
 import { byRate, guessMoves, isEligible, isMega, matchup, pickTeam, PRESETS, sameCup, swapLead, teamRoles, teamsClash, toPick, winsOf } from '../src/lib/cup';
 import { encodeCup, readCup } from '../src/lib/share-url';
 import { MON_MAX, MOVE_MAX, packLink, unpackLink } from '../src/lib/link-code';
@@ -265,7 +265,7 @@ console.log('\n── C. 屬性相剋的分桶 ──');
     { p: monById.get(id)!, cfg: { id, shields: 1, ...g }, guessed: true },
     [...wins].map((w) => (w === '1' ? [900, 900, 900] : [100, 100, 100]))
   );
-  const ids = (list: ReturnType<typeof pick>[]) => pickTeam([...list].sort(byRate))?.map((x) => x.p.id).sort().join();
+  const ids = (list: ReturnType<typeof pick>[]) => pickTeam([...list].sort(byRate), 1500)?.map((x) => x.p.id).sort().join();
   t('特別盃：隊伍會補上前三名都怕的對手',
     ids([pick('swampert', '1110'), pick('azumarill', '1110'), pick('umbreon', '1110'), pick('mimikyu', '0001')])?.includes('mimikyu') === true);
   t('特別盃：隊伍不放同一種、超級進化最多一隻，湊不出來就不推',
@@ -273,7 +273,7 @@ console.log('\n── C. 屬性相剋的分桶 ──');
     && ids([pick('venusaur_mega', '1111'), pick('sableye_mega', '1111'), pick('umbreon', '1000'), pick('azumarill', '1000')])
       ?.split(',').filter((id) => id.endsWith('_mega')).length === 1);
 
-  const led = pickTeam([pick('swampert', '1110'), pick('azumarill', '1110'), pick('mimikyu', '0001')].sort(byRate), pick('mimikyu', '1000'));
+  const led = pickTeam([pick('swampert', '1110'), pick('azumarill', '1110'), pick('mimikyu', '0001')].sort(byRate), 1500, pick('mimikyu', '1000'));
   t('推薦隊伍：指定的第一隻固定在最前面，隊友不放同一種',
     led?.[0].p.id === 'mimikyu' && led[0].vs[0][0] === 900
     && led.slice(1).map((x) => x.p.id).sort().join() === 'azumarill,swampert');
@@ -289,10 +289,16 @@ console.log('\n── C. 屬性相剋的分桶 ──');
   ];
   const poolOf = (...list: ReturnType<typeof pick>[]) => list.sort(byRate);
   const swapped = swapLead(two, 0, pick('mimikyu', '1000'),
-    poolOf(pick('azumarill', '1111'), pick('swampert', '1111'), pick('vaporeon', '0100'), pick('ampharos', '0010')));
+    poolOf(pick('azumarill', '1111'), pick('swampert', '1111'), pick('vaporeon', '0100'), pick('ampharos', '0010')), 1500);
   t('推薦隊伍：換第一隻時避開別隊的隊友，候選不夠才放寬',
     swapped !== null && !teamsClash(swapped, two[1])
-    && swapLead(two, 0, pick('mimikyu', '1000'), poolOf(pick('azumarill', '1111'), pick('swampert', '1111')))?.length === 3);
+    && swapLead(two, 0, pick('mimikyu', '1000'), poolOf(pick('azumarill', '1111'), pick('swampert', '1111')), 1500)?.length === 3);
+  // 布土撥要練到 50 等，其他都在 40 等以下
+  const xl = [pick('pawmo', '1111'), pick('swampert', '1100'), pick('vaporeon', '0010'), pick('umbreon', '0001')];
+  t('推薦隊伍：避開要用 XL 糖果的，自己指定或湊不出來才用',
+    !ids(xl)!.includes('pawmo') && ids(xl.slice(0, 3))!.includes('pawmo')
+    && pickTeam(xl.slice(1).sort(byRate), 1500, xl[0])?.[0].p.id === 'pawmo'
+    && !needsXL(monById.get('pawmo')!, 10000));
   const roles = teamRoles([pick('mimikyu', '1100'), pick('umbreon', '0100'), pick('lapras', '0010')]);
   t('推薦隊伍：分得出只有牠打得贏、隊友也打得贏、三隻都打不贏',
     JSON.stringify(roles) === JSON.stringify({ each: [{ only: [0], also: [1] }, { only: [], also: [1] }, { only: [2], also: [] }], none: [3] }));

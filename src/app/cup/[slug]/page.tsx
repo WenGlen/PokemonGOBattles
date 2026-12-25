@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Disclaimer from '@/components/Disclaimer';
 import GuideTeams from '@/components/GuideTeams';
 import { PokemonIcon } from '@/components/Icon';
 import GuideTop from '@/components/GuideTop';
@@ -100,6 +101,7 @@ export default async function CupPage({ params }: Props) {
             · 資料源 <a href="https://github.com/pvpoke/pvpoke" target="_blank" rel="noreferrer">pvpoke/pvpoke</a>（MIT）
             · {data.meta.gamemasterTimestamp.slice(0, 10)} 更新
           </span>
+          <Disclaimer />
         </div>
       </footer>
     </div>

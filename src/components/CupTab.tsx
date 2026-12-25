@@ -340,15 +340,15 @@ export default function CupTab({ data, cp }: { data: AppData; cp: LeagueCp }) {
 
   const league = LEAGUES.find((l) => l.cp === cp)!.name;
   const best = picks[0];
-  const initial = useMemo(() => pickTeams(picks), [picks]);
+  const initial = useMemo(() => pickTeams(picks, cp), [picks, cp]);
   /** 照換過的第一隻（leads）重配隊友。加減對手時換過的還留著 */
   const teams = useMemo(() => Object.entries(leads).reduce((list, [k, id]) => {
     const i = Number(k);
     const lead = picks.find((x) => x.p.id === id);
     // 換規則後不能參賽、或換回原本那隻，就用原本的隊伍
-    const team = lead && list[i] && id !== list[i][0].p.id ? swapLead(list, i, lead, picks) : null;
+    const team = lead && list[i] && id !== list[i][0].p.id ? swapLead(list, i, lead, picks, cp) : null;
     return team ? list.map((t, j) => (j === i ? team : t)) : list;
-  }, initial), [initial, leads, picks]);
+  }, initial), [initial, leads, picks, cp]);
   const leadList = useMemo(() => picks.map((x) => x.p), [picks]);
   /** 連結裡有寶可夢或招式已經不在資料裡 */
   const stale = shared && (rows.length < foes.length || rows.some((r) => !r.valid)

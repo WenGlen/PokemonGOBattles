@@ -49,7 +49,7 @@ export function leagueReport(cp: LeagueCp): LeagueReport {
     score: c.score,
   }));
 
-  const teams = pickTeams([...picks].sort(byRate));
+  const teams = pickTeams([...picks].sort(byRate), cp);
 
   const byId = new Map(picks.map((x) => [x.p.id, x]));
   const report = { field: foes.map((f) => byId.get(f.p.id)!), picks, teams, data };

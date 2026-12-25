@@ -277,7 +277,7 @@ table.log { width: 100%; border-collapse: collapse; font-size: 13px; }
   display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap;
   margin-top: 26px;
 }
-.brand .brand-txt { display: flex; flex-direction: column; line-height: 1.45; min-width: 0; flex: 1 1 320px; }
+.brand .brand-txt { display: flex; flex-direction: column; gap: 3px; line-height: 1.5; min-width: 0; flex: 1 1 320px; }
 .brand .brand-txt b { font-size: 14px; }
 .brand .brand-txt span { font-size: 12px; color: var(--muted); }
 .brand .fb-btn {
@@ -289,7 +289,15 @@ table.log { width: 100%; border-collapse: collapse; font-size: 13px; }
 }
 .brand .fb-btn:hover { border-color: var(--accent); color: var(--accent); }
 
-.brand .brand-txt span a { color: var(--accent); }
+/* 頁尾不搶畫面：連結跟內文同色，只留一條淡底線讓手機也看得出能點 */
+.brand .brand-txt a {
+  color: inherit; text-decoration: underline; text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--muted) 35%, transparent);
+}
+.brand .brand-txt a:hover { color: var(--accent); text-decoration-color: currentColor; }
+.brand summary { width: fit-content; padding: 6px 0; font-size: 12px; color: var(--muted); cursor: pointer; }
+.brand summary:hover { color: var(--accent); }
+.brand details span { display: block; }
 
 /* ── 建議回饋彈窗 ───────────────────────────────────────
    用原生 <dialog>：Esc 關閉、焦點鎖在裡面、背景點不到，

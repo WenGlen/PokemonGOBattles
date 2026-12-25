@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import BoxTab from '@/components/BoxTab';
 import ChangelogView from '@/components/Changelog';
 import CupTab from '@/components/CupTab';
+import Disclaimer from '@/components/Disclaimer';
 import Feedback from '@/components/Feedback';
 import GuideNav from '@/components/GuideNav';
 import Logo, { ballForCp } from '@/components/Logo';
@@ -69,7 +70,7 @@ export default function Page() {
       <div className="wrap">
         <SiteHeader ball={ballForCp(cp)} />
         <div className="loading">載入資料中…</div>
-        <footer className="brand"><div className="brand-txt">{guides}</div></footer>
+        <footer className="brand"><div className="brand-txt">{guides}<Disclaimer /></div></footer>
       </div>
     );
   }
@@ -122,15 +123,19 @@ export default function Page() {
         <Logo size={40} />
         <div className="brand-txt">
           <b>Pokémon GO 對戰表</b>
-          <span>本網站由 Glen Wen 使用 Claude code 開發</span>
-          <span>
-            資料源 <a href="https://github.com/pvpoke/pvpoke" target="_blank" rel="noreferrer">pvpoke/pvpoke</a>（MIT）
-            · 對戰規則照{' '}
-            <a href="https://pokemongo.com/news/pvp-updates2026" target="_blank" rel="noreferrer">官方 2026-06-23 公告</a>
-          </span>
           {guides}
-          <span>出招決策是 pvpoke 搜尋演算法的簡化版</span>
-          <span>會匿名統計使用次數，不記錄個人資料</span>
+          <Disclaimer />
+          <details>
+            <summary>關於本站</summary>
+            <span>本網站由 Glen Wen 使用 Claude code 開發</span>
+            <span>
+              資料源 <a href="https://github.com/pvpoke/pvpoke" target="_blank" rel="noreferrer">pvpoke/pvpoke</a>（MIT）
+              · 對戰規則照{' '}
+              <a href="https://pokemongo.com/news/pvp-updates2026" target="_blank" rel="noreferrer">官方 2026-06-23 公告</a>
+            </span>
+            <span>出招決策是 pvpoke 搜尋演算法的簡化版</span>
+            <span>會匿名統計使用次數，不記錄個人資料</span>
+          </details>
         </div>
         <Feedback
           tabLabel={TABS.find((t) => t.id === tab)?.label ?? ''}

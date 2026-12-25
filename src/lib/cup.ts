@@ -6,7 +6,7 @@
 
 import type { AppData, SideConfig } from './app-data';
 import { simulate } from './battle';
-import type { LeagueCp } from './stats';
+import { needsXL, type LeagueCp } from './stats';
 import { MULT } from './typeChart';
 import type { Loadout, MoveData, PokemonData } from './types';
 
@@ -228,12 +228,19 @@ const TEAM_PER_FOE = 4;
  * 3. 再一樣就看三隻的平均評分
  *
  * 同一種或同一條進化線不重複；超級進化最多一隻。
+ * 要用 XL 糖果才練得起來的先不挑，湊不出一隊才放寬。
  *
  * @param picks 已照勝率排好的推薦
- * @param lead 指定第一隻，只挑另外兩隻
+ * @param cp 哪個聯盟，決定要練到幾等
+ * @param lead 指定第一隻，只挑另外兩隻。使用者自己選的，難不難練都照用
  * @returns 三隻，照勝率排（有指定的話指定的在最前面）；湊不出來就 null
  */
-export function pickTeam(picks: CupPick[], lead?: CupPick): CupPick[] | null {
+export function pickTeam(picks: CupPick[], cp: LeagueCp, lead?: CupPick): CupPick[] | null {
+  return bestTrio(picks.filter((x) => !needsXL(x.p, cp)), lead) ?? bestTrio(picks, lead);
+}
+
+/** pickTeam 的挑法，不管難不難練 */
+function bestTrio(picks: CupPick[], lead?: CupPick): CupPick[] | null {
   if (!picks.length) return null;
   const pool = new Set(picks.slice(0, TEAM_TOP));
   picks[0].vs.forEach((_, j) => {
@@ -283,11 +290,11 @@ export const TEAMS = 3;
  * @param picks 已照勝率排好的推薦
  * @returns 強的在前；剩下的湊不出一隊就提早停
  */
-export function pickTeams(picks: CupPick[], count = TEAMS): CupPick[][] {
+export function pickTeams(picks: CupPick[], cp: LeagueCp, count = TEAMS): CupPick[][] {
   const teams: CupPick[][] = [];
   let left = picks;
   while (teams.length < count) {
-    const team = pickTeam(left);
+    const team = pickTeam(left, cp);
     if (!team) break;
     teams.push(team);
     left = left.filter((x) => !team.some((y) => isKin(x.p, y.p)));
@@ -306,11 +313,12 @@ export const teamsClash = (a: CupPick[], b: CupPick[]): boolean =>
  *
  * @param teams 目前的幾隊
  * @param pool 隊友候選，已照勝率排好
+ * @param cp 哪個聯盟
  * @returns 湊不出來就 null
  */
-export function swapLead(teams: CupPick[][], i: number, lead: CupPick, pool: CupPick[]): CupPick[] | null {
+export function swapLead(teams: CupPick[][], i: number, lead: CupPick, pool: CupPick[], cp: LeagueCp): CupPick[] | null {
   const others = teams.filter((_, j) => j !== i);
-  const without = (used: CupPick[][]) => pickTeam(pool.filter((x) => !teamsClash([x], used.flat())), lead);
+  const without = (used: CupPick[][]) => pickTeam(pool.filter((x) => !teamsClash([x], used.flat())), cp, lead);
   // 能參賽的太少時放寬，只避開第一隻一樣的那隊，至少兩隊不會一模一樣
   return without(others) ?? without(others.filter((t) => t[0].p.dex === lead.p.dex));
 }

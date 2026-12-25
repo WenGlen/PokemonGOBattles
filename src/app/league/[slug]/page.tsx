@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Disclaimer from '@/components/Disclaimer';
 import GuideTeams from '@/components/GuideTeams';
 import GuideTop from '@/components/GuideTop';
 import PickTable from '@/components/PickTable';
@@ -70,6 +71,7 @@ export default async function LeaguePage({ params }: Props) {
             排名、評分與推薦招式來自 <a href="https://github.com/pvpoke/pvpoke" target="_blank" rel="noreferrer">pvpoke/pvpoke</a>（MIT）
             · {data.meta.gamemasterTimestamp.slice(0, 10)} 更新
           </span>
+          <Disclaimer />
         </div>
       </footer>
     </div>

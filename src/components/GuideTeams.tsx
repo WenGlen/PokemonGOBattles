@@ -67,7 +67,7 @@ export default function GuideTeams({ cp, teams: initial, foes, foeCfgs, mates, m
       const mon = data.monById.get(m.cfg.id);
       return mon ? [toPick({ p: mon, cfg: m.cfg, guessed: m.guessed }, m.vs)] : [];
     });
-    const team = swapLead(teams, i, lead, pool);
+    const team = swapLead(teams, i, lead, pool, cp);
     if (team) put(team);
   }
 

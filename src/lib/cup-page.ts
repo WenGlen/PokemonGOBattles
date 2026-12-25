@@ -68,7 +68,7 @@ export function cupReport(cup: CupPreset): CupReport {
   const field = first.filter((x) => !seen.has(x.p.dex) && seen.add(x.p.dex)).slice(0, FIELD);
   const picks = run(back(first.slice(0, KEEP)), back(field));
 
-  const report = { count: all.length, field, picks, teams: pickTeams(picks), data };
+  const report = { count: all.length, field, picks, teams: pickTeams(picks, CUP_CP), data };
   cache.set(cup.slug, report);
   return report;
 }
